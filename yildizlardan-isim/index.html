@@ -70,7 +70,7 @@
   }
   var q = new URLSearchParams(location.search);
   if (girisEkrani(q, {"bg": "radial-gradient(ellipse at 50% 100%,#16224f,#05060f 70%)", "kart": "#0c1230", "renk": "#e6ecff", "vurgu": "#5b7cff", "baslik": "Gökyüzüne kimin adını yazalım? ✨", "alt": "İsim yıldızlarla takımyıldız olarak çizilecek.", "alanlar": [{"ad": "isim", "etiket": "İsim", "ph": "Elif", "zorunlu": true, "max": 16}, {"ad": "tarih", "etiket": "Özel bir tarih (isteğe bağlı)", "ph": "14.02.2025"}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Yıldızları diz ✨"})) return;
-  function temiz(s, yedek, n) { s = (s || "").trim().slice(0, n || 16); return s || yedek; }
+  function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 16); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "Sen");
   var TARIH = temiz(q.get("tarih"), "", 20);
   var KIMDEN = temiz(q.get("kimden"), "");
@@ -93,11 +93,17 @@
   function takimyildiz() {
     var o = document.createElement("canvas"), ox = o.getContext("2d");
     o.width = W; o.height = H;
-    var boy = Math.min(H * 0.3, W * 1.5 / Math.max(3, ISIM.length));
+    // İsmi ekrana sığdır; dar ekranda çok kelimeli isim iki satır olur
+    var satirlar = [ISIM], kel = ISIM.split(" ");
+    if (kel.length > 1 && W < H) { var o2 = Math.ceil(kel.length / 2); satirlar = [kel.slice(0, o2).join(" "), kel.slice(o2).join(" ")]; }
+    var boy = H * 0.3 / satirlar.length;
+    ox.font = "700 " + boy + "px Georgia, serif";
+    var genis = Math.max.apply(null, satirlar.map(function (l) { return ox.measureText(l).width; }));
+    if (genis > W * 0.86) boy *= W * 0.86 / genis;
     ox.font = "700 " + boy + "px Georgia, serif";
     ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillStyle = "#fff";
     ox.lineWidth = Math.max(2, boy / 45); ox.strokeStyle = "#fff";
-    ox.strokeText(ISIM, W / 2, H * 0.47);
+    satirlar.forEach(function (l, i) { ox.strokeText(l, W / 2, H * 0.47 + (i - (satirlar.length - 1) / 2) * boy * 1.1); });
     // Harflerin dış hattından eşit aralıklı yıldızlar seç
     var d = ox.getImageData(0, 0, W, H).data, adim = Math.max(9, Math.round(boy / 11));
     var hucre = {}, min2 = adim * adim * 0.8;
@@ -190,7 +196,7 @@
   setTimeout(function () { document.getElementById("ust").style.opacity = 1; }, 300);
   setTimeout(function () { document.getElementById("alt").style.opacity = 1;
                            document.getElementById("imza").style.opacity = 1; }, 7200);
-  addEventListener("resize", boyutla);
+  var rz; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(boyutla, 200); });
   boyutla(); requestAnimationFrame(kare);
 })();
 </script>

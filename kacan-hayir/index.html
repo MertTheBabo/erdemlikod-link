@@ -19,10 +19,10 @@
     justify-content: center; text-align: center; padding: 6vw; z-index: 2; }
   #ayi { font-size: clamp(70px, 14vh, 140px); animation: yuz 2s ease-in-out infinite; }
   @keyframes yuz { 50% { transform: translateY(-10px) rotate(-4deg); } }
-  h1 { color: #b0164f; font-size: clamp(26px, 5.5vh, 56px); margin: 3vh 0 5vh; }
+  h1 { color: #b0164f; font-size: clamp(24px, min(5.5vh, 7vw), 56px); margin: 3vh 0 5vh; max-width: 900px; overflow-wrap: anywhere; }
   .butonlar { display: flex; gap: 24px; align-items: center; justify-content: center; }
   button { border: 0; border-radius: 40px; cursor: pointer; font-weight: 800; color: #fff;
-    padding: 14px 34px; font-size: 22px; transition: transform .25s, left .18s, top .18s; }
+    padding: 14px 34px; font-size: 22px; transition: transform .25s, left .18s, top .18s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #evet { background: #ff2d6f; box-shadow: 0 8px 24px rgba(255, 45, 111, .45); }
   #hayir { background: #8a8a9a; }
   #hayir.kacak { position: fixed; z-index: 3; }
@@ -92,13 +92,13 @@
   }
   var q = new URLSearchParams(location.search);
   if (girisEkrani(q, {"bg": "linear-gradient(135deg,#ffd6e5,#ff9ec0)", "kart": "#ffffff", "renk": "#8a1240", "vurgu": "#ff2d6f", "baslik": "Kime soruyorsun? 🥺", "alt": "Soru bu isimle sorulacak. Hayır butonu kaçacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Soruyu hazırla 💌"})) return;
-  function temiz(s, yedek, n) { s = (s || "").trim().slice(0, n || 20); return s || yedek; }
+  function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 20); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "");
   var SORU = temiz(q.get("soru"), "Benimle çıkar mısın?", 60);
   var KIMDEN = temiz(q.get("kimden"), "");
 
   document.getElementById("soru").textContent = ISIM ? ISIM + ", " + SORU.charAt(0).toLocaleLowerCase("tr") + SORU.slice(1) : SORU;
-  document.getElementById("imza").textContent = KIMDEN ? "— " + KIMDEN : "Ekran görüntüsü al, kanıt olsun 😌";
+  document.getElementById("imza").textContent = (KIMDEN ? KIMDEN + " çok mutlu ❤️  " : "") + "Ekran görüntüsü al, kanıt olsun 😌";
 
   var evet = document.getElementById("evet"), hayir = document.getElementById("hayir");
   var YAZILAR = ["Emin misin?", "Bir daha düşün", "Kalbimi kırıyorsun 💔", "Son şansın", "Lütfeeen 🥺", "Peki ya şimdi?"];
@@ -107,7 +107,12 @@
   function kac(e) {
     if (e) e.preventDefault();
     deneme++;
-    if (deneme > YAZILAR.length) { hayir.style.display = "none"; return; }
+    if (deneme > YAZILAR.length) {
+      hayir.style.display = "none";
+      document.getElementById("soru").textContent = "Tek seçenek kaldı 😌";
+      document.getElementById("ayi").textContent = "😌";
+      return;
+    }
     if (!hayir.classList.contains("kacak")) {
       var r = hayir.getBoundingClientRect();
       hayir.classList.add("kacak"); hayir.style.left = r.left + "px"; hayir.style.top = r.top + "px";
@@ -115,10 +120,20 @@
     hayir.textContent = YAZILAR[deneme - 1];
     var olcek = Math.max(0.45, 1 - deneme * 0.1);
     hayir.style.transform = "scale(" + olcek + ")";
-    var bw = hayir.offsetWidth, bh = hayir.offsetHeight;
-    hayir.style.left = Math.random() * (innerWidth - bw - 20) + 10 + "px";
-    hayir.style.top = Math.random() * (innerHeight - bh - 20) + 10 + "px";
-    evet.style.transform = "scale(" + (1 + deneme * 0.22) + ")";
+    // Evet büyür ama ekrandan taşmaz
+    var ew = evet.offsetWidth || 120;
+    var evetOlcek = Math.min(1 + deneme * 0.22, (innerWidth * 0.8) / ew, 2.4);
+    evet.style.transform = "scale(" + evetOlcek + ")";
+    // Hayır, Evet'in ve sorunun üstüne düşmeyecek bir yere kaçar
+    var bw = hayir.offsetWidth, bh = hayir.offsetHeight, er = evet.getBoundingClientRect();
+    var pay = 24, sx = 10, sy = 10;
+    for (var t = 0; t < 30; t++) {
+      sx = Math.random() * Math.max(1, innerWidth - bw - 20) + 10;
+      sy = Math.random() * Math.max(1, innerHeight - bh - 20) + 10;
+      var ust = sx + bw < er.left - pay || sx > er.right + pay || sy + bh < er.top - pay || sy > er.bottom + pay;
+      if (ust) break;
+    }
+    hayir.style.left = sx + "px"; hayir.style.top = sy + "px";
     document.getElementById("ayi").textContent = ["🥺", "😢", "😭", "💔", "🥹", "😤", "🙏"][deneme % 7];
   }
   hayir.addEventListener("mouseenter", kac);
