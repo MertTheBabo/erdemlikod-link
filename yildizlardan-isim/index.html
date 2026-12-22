@@ -2,7 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Gökyüzüne bak ✨</title>
 <!--
   Yıldızlardan isim. erdemlikod
@@ -16,9 +17,13 @@
   canvas { display: block; width: 100%; height: 100%; }
   .yazi { position: fixed; left: 0; right: 0; text-align: center; color: #dfe8ff;
     font-family: Georgia, "Times New Roman", serif; opacity: 0; transition: opacity 2s; pointer-events: none; }
-  #ust { top: 9vh; font-size: clamp(15px, 2.6vh, 24px); letter-spacing: 3px; font-style: italic; }
-  #alt { bottom: 10vh; font-size: clamp(16px, 3vh, 30px); letter-spacing: 6px; }
-  #imza { bottom: 5vh; font-size: clamp(12px, 1.9vh, 18px); font-style: italic; color: #9fb0e0; }
+  #ust { top: calc(9vh + env(safe-area-inset-top)); font-size: clamp(14px, min(2.6vh, 4.2vw), 24px); letter-spacing: 2px; padding: 0 14px; font-style: italic; }
+  #alt { bottom: calc(10vh + env(safe-area-inset-bottom)); font-size: clamp(16px, 3vh, 30px); letter-spacing: 6px; }
+  #imza { bottom: calc(5vh + env(safe-area-inset-bottom)); font-size: clamp(12px, 1.9vh, 18px); font-style: italic; color: #9fb0e0; }
+  /* mobil öncelikli ortak ayarlar */
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+    -webkit-user-select: none; user-select: none; }
+  input { -webkit-user-select: text; user-select: text; }
 </style>
 </head>
 <body>
