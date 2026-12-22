@@ -69,46 +69,101 @@
 (function () {
   "use strict";
 
-  // Giriş ekranı: isim yoksa ziyaretçi kendisi yazar, sonra animasyon başlar
+  // Link verisi: isim linkin içinde kodlu (?d=...), adreste açıkça görünmez
+  function kodla(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function coz(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
+  function paket(p) { var a = []; p.forEach(function (v, k) { a.push(k + "=" + v.replace(/\n/g, " ")); }); return a.join("\n"); }
+  function ac(s) { var p = new URLSearchParams(); s.split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0) p.set(l.slice(0, i), l.slice(i + 1)); }); return p; }
+  function linkVerisi() {
+    var u = new URLSearchParams(location.search), d = u.get("d");
+    if (d) { try { return ac(coz(d)); } catch (e) {} }
+    return u;
+  }
+
+  // Gönderen ekranı: isim yaz -> hazır link -> kopyala / paylaş. Animasyon burada başlamaz.
   function girisEkrani(q, o) {
     if ((q.get("isim") || "").trim()) return false;
     var st = document.createElement("style");
     st.textContent =
-      "#giris{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px;background:" + o.bg + ";font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
-      "#giris form{width:100%;max-width:380px;background:" + o.kart + ";border-radius:22px;padding:30px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:" + o.renk + ";text-align:center}" +
-      "#giris h1{margin:0 0 6px;font-size:24px}#giris p{margin:0 0 22px;opacity:.75;font-size:14px}" +
+      "#giris{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:" + o.bg + ";font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-y:auto}" +
+      "#giris .kart{width:100%;max-width:400px;background:" + o.kart + ";border-radius:22px;padding:26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:" + o.renk + ";text-align:center;margin:auto}" +
+      "#giris h1{margin:0 0 6px;font-size:clamp(20px,6vw,24px);line-height:1.25}#giris p{margin:0 0 18px;opacity:.78;font-size:14px;line-height:1.45}" +
       "#giris label{display:block;text-align:left;font-size:13px;opacity:.8;margin:12px 0 6px}" +
-      "#giris input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.08);color:inherit;font-size:16px;outline:none}" +
+      "#giris input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.08);color:inherit;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}" +
       "#giris input:focus{border-color:" + o.vurgu + "}" +
-      "#giris button{margin-top:22px;width:100%;padding:14px;border:0;border-radius:14px;background:" + o.vurgu + ";color:#fff;font-size:17px;font-weight:700;cursor:pointer}" +
-      "#giris small{display:block;margin-top:14px;opacity:.6;font-size:12px}";
+      "#giris .link{font-size:14px;text-align:center;font-family:ui-monospace,Menlo,monospace}" +
+      "#giris button,#giris a.b{display:block;box-sizing:border-box;margin-top:12px;width:100%;padding:14px;border:0;border-radius:14px;background:" + o.vurgu + ";color:#fff;font-size:17px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}" +
+      "#giris .ilk{margin-top:20px}#giris .wa{background:#25D366}" +
+      "#giris .ikinci{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.4);font-weight:600;font-size:15px;padding:12px}" +
+      "#giris .sira{display:flex;gap:10px}#giris .sira>*{flex:1}" +
+      "#giris small{display:block;margin-top:14px;opacity:.6;font-size:12px;line-height:1.4}";
     document.head.appendChild(st);
     var kap = document.createElement("div"); kap.id = "giris";
-    var f = document.createElement("form"); f.autocomplete = "off";
-    var h = document.createElement("h1"); h.textContent = o.baslik; f.appendChild(h);
-    var p = document.createElement("p"); p.textContent = o.alt; f.appendChild(p);
-    var girdiler = [];
-    o.alanlar.forEach(function (a, i) {
-      var l = document.createElement("label"); l.textContent = a.etiket;
-      var g = document.createElement("input"); g.name = a.ad; g.placeholder = a.ph || "";
-      g.maxLength = a.max || 20; g.required = !!a.zorunlu; if (i === 0) g.autofocus = true;
-      l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g); girdiler.push(g);
-    });
-    var b = document.createElement("button"); b.type = "submit"; b.textContent = o.dugme; f.appendChild(b);
-    var s = document.createElement("small"); s.textContent = "Sonra adres çubuğundaki linki kopyalayıp gönderebilirsin."; f.appendChild(s);
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var yeni = new URLSearchParams();
-      girdiler.forEach(function (g) { var v = g.value.trim(); if (v) yeni.set(g.name, v); });
-      if (!yeni.get("isim")) return;
-      location.assign(location.pathname + "?" + yeni.toString());
-    });
-    kap.appendChild(f); document.body.appendChild(kap);
-    setTimeout(function () { girdiler[0].focus(); }, 50);
+    function el(tag, sinif, yazi) { var e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
+
+    function formGoster() {
+      kap.innerHTML = "";
+      var f = el("form", "kart"); f.autocomplete = "off";
+      f.appendChild(el("h1", "", o.baslik)); f.appendChild(el("p", "", o.alt));
+      var girdiler = [];
+      o.alanlar.forEach(function (a, i) {
+        var l = el("label", "", a.etiket), g = document.createElement("input");
+        g.name = a.ad; g.placeholder = a.ph || ""; g.maxLength = a.max || 20; g.required = !!a.zorunlu;
+        l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g); girdiler.push(g);
+      });
+      var b = el("button", "ilk", o.dugme); b.type = "submit"; f.appendChild(b);
+      f.appendChild(el("small", "", "Link bir sonraki adımda hazır olacak. Sen göndereceksin, o açınca direkt başlayacak."));
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var yeni = new URLSearchParams();
+        girdiler.forEach(function (g) { var v = g.value.trim().replace(/\s+/g, " "); if (v) yeni.set(g.name, v); });
+        if (!yeni.get("isim")) return;
+        document.activeElement && document.activeElement.blur && document.activeElement.blur();
+        linkGoster(yeni.get("isim"), location.origin + location.pathname + "?d=" + kodla(paket(yeni)));
+      });
+      kap.appendChild(f);
+      setTimeout(function () { if (matchMedia("(pointer:fine)").matches) girdiler[0].focus(); }, 50);
+    }
+
+    function linkGoster(isim, link) {
+      kap.innerHTML = "";
+      var k = el("div", "kart");
+      k.appendChild(el("h1", "", "Link hazır ✅"));
+      k.appendChild(el("p", "", isim + " için hazırladım. Bu linki ona gönder, açınca direkt başlayacak."));
+      var g = document.createElement("input"); g.className = "link"; g.readOnly = true; g.value = link;
+      g.addEventListener("focus", function () { g.select(); });
+      k.appendChild(g);
+      var metin = o.paylas || "";
+      if (navigator.share) {
+        var ps = el("button", "ilk", "Gönder 📤");
+        ps.addEventListener("click", function () { navigator.share({ text: metin, url: link }).catch(function () {}); });
+        k.appendChild(ps);
+      }
+      var wa = el("a", "b wa" + (navigator.share ? "" : " ilk"), "WhatsApp'tan gönder");
+      wa.href = "https://wa.me/?text=" + encodeURIComponent((metin ? metin + " " : "") + link);
+      wa.target = "_blank"; wa.rel = "noopener"; k.appendChild(wa);
+      var kp = el("button", "", "Linki kopyala");
+      kp.addEventListener("click", function () {
+        function oldu() { kp.textContent = "Kopyalandı ✓"; setTimeout(function () { kp.textContent = "Linki kopyala"; }, 1600); }
+        function eski() { g.focus(); g.select(); try { document.execCommand("copy"); oldu(); } catch (e) {} }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(oldu, eski); else eski();
+      });
+      k.appendChild(kp);
+      var sira = el("div", "sira");
+      var on = el("a", "b ikinci", "Önizle 👀"); on.href = link; on.target = "_blank"; on.rel = "noopener";
+      var bs = el("button", "ikinci", "Başka isim"); bs.addEventListener("click", formGoster);
+      sira.appendChild(on); sira.appendChild(bs); k.appendChild(sira);
+      if (o.not) k.appendChild(el("small", "", o.not));
+      kap.appendChild(k);
+    }
+
+    document.body.appendChild(kap);
+    formGoster();
     return true;
   }
-  var q = new URLSearchParams(location.search);
-  if (girisEkrani(q, {"bg": "linear-gradient(135deg,#ffd6e5,#ff9ec0)", "kart": "#ffffff", "renk": "#8a1240", "vurgu": "#ff2d6f", "baslik": "Kime soruyorsun? 🥺", "alt": "Soru bu isimle sorulacak. Hayır butonu kaçacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Soruyu hazırla 💌"})) return;
+
+  var q = linkVerisi();
+  if (girisEkrani(q, {"bg": "linear-gradient(135deg,#ffd6e5,#ff9ec0)", "kart": "#ffffff", "renk": "#8a1240", "vurgu": "#ff2d6f", "baslik": "Kime soruyorsun? 🥺", "alt": "Soru bu isimle sorulacak. Hayır butonu kaçacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Linki oluştur 💌", "paylas": "Sana bir sorum var 🥺"})) return;
   function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 20); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "");
   var SORU = temiz(q.get("soru"), "Barışalım mı?", 60);
