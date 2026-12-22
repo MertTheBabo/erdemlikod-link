@@ -104,8 +104,12 @@
   var YAZILAR = ["Emin misin?", "Bir daha düşün", "Kalbimi kırıyorsun 💔", "Son şansın", "Lütfeeen 🥺", "Peki ya şimdi?"];
   var deneme = 0;
 
+  var sonKacis = 0;
   function kac(e) {
     if (e) e.preventDefault();
+    // Aynı dokunuş hem "üstüne gelme" hem "tıklama" sayılmasın
+    if (Date.now() - sonKacis < 400) return;
+    sonKacis = Date.now();
     deneme++;
     if (deneme > YAZILAR.length) {
       hayir.style.display = "none";
