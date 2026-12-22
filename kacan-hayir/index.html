@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sana bir sorum var 🥺</title>
+<!--
+  Kaçan Hayır butonu. erdemlikod
+  "Hayır" butonu kaçar ve küçülür, "Evet" büyür. Evet'e basınca havai fişek.
+  Kişiye özel link:  index.html?isim=Elif&soru=Benimle%20çıkar%20mısın&kimden=Mert
+  Sadece animasyon: hiçbir veri okumaz, göndermez.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(160deg, #ffdde8, #ffc2d6 45%, #ff9fbf); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #kutu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 6vw; z-index: 2; }
+  #ayi { font-size: clamp(70px, 14vh, 140px); animation: yuz 2s ease-in-out infinite; }
+  @keyframes yuz { 50% { transform: translateY(-10px) rotate(-4deg); } }
+  h1 { color: #b0164f; font-size: clamp(26px, 5.5vh, 56px); margin: 3vh 0 5vh; }
+  .butonlar { display: flex; gap: 24px; align-items: center; justify-content: center; }
+  button { border: 0; border-radius: 40px; cursor: pointer; font-weight: 800; color: #fff;
+    padding: 14px 34px; font-size: 22px; transition: transform .25s, left .18s, top .18s; }
+  #evet { background: #ff2d6f; box-shadow: 0 8px 24px rgba(255, 45, 111, .45); }
+  #hayir { background: #8a8a9a; }
+  #hayir.kacak { position: fixed; z-index: 3; }
+  #son { display: none; z-index: 2; }
+  #son h1 { font-size: clamp(40px, 9vh, 100px); margin-bottom: 1vh; }
+  #son p { color: #7a0f37; font-size: clamp(18px, 3vh, 28px); margin: 0; }
+  .kalp { position: fixed; bottom: -40px; font-size: 24px; animation: uc linear forwards; z-index: 1; }
+  @keyframes uc { to { transform: translateY(-115vh) rotate(25deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="kutu">
+  <div id="ayi">🥺</div>
+  <h1 id="soru"></h1>
+  <div class="butonlar" id="butonlar">
+    <button id="evet">Evet</button>
+    <button id="hayir">Hayır</button>
+  </div>
+  <div id="son">
+    <div id="ayi2" style="font-size:clamp(70px,14vh,140px)">🥰</div>
+    <h1>Biliyordum ❤️</h1>
+    <p id="imza"></p>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  function temiz(s, yedek, n) { s = (s || "").trim().slice(0, n || 20); return s || yedek; }
+  var ISIM = temiz(q.get("isim"), "");
+  var SORU = temiz(q.get("soru"), "Benimle çıkar mısın?", 60);
+  var KIMDEN = temiz(q.get("kimden"), "");
+
+  document.getElementById("soru").textContent = (ISIM ? ISIM + ", " : "") + SORU;
+  document.getElementById("imza").textContent = KIMDEN ? "— " + KIMDEN : "Ekran görüntüsü al, kanıt olsun 😌";
+
+  var evet = document.getElementById("evet"), hayir = document.getElementById("hayir");
+  var YAZILAR = ["Emin misin?", "Bir daha düşün", "Kalbimi kırıyorsun 💔", "Son şansın", "Lütfeeen 🥺", "Peki ya şimdi?"];
+  var deneme = 0;
+
+  function kac(e) {
+    if (e) e.preventDefault();
+    deneme++;
+    if (deneme > YAZILAR.length) { hayir.style.display = "none"; return; }
+    if (!hayir.classList.contains("kacak")) {
+      var r = hayir.getBoundingClientRect();
+      hayir.classList.add("kacak"); hayir.style.left = r.left + "px"; hayir.style.top = r.top + "px";
+    }
+    hayir.textContent = YAZILAR[deneme - 1];
+    var olcek = Math.max(0.45, 1 - deneme * 0.1);
+    hayir.style.transform = "scale(" + olcek + ")";
+    var bw = hayir.offsetWidth, bh = hayir.offsetHeight;
+    hayir.style.left = Math.random() * (innerWidth - bw - 20) + 10 + "px";
+    hayir.style.top = Math.random() * (innerHeight - bh - 20) + 10 + "px";
+    evet.style.transform = "scale(" + (1 + deneme * 0.22) + ")";
+    document.getElementById("ayi").textContent = ["🥺", "😢", "😭", "💔", "🥹", "😤", "🙏"][deneme % 7];
+  }
+  hayir.addEventListener("mouseenter", kac);
+  hayir.addEventListener("touchstart", kac, { passive: false });
+  hayir.addEventListener("click", kac);
+
+  // süzülen kalpler
+  setInterval(function () {
+    var k = document.createElement("div"); k.className = "kalp";
+    k.textContent = ["❤️", "💖", "💕", "💗"][(Math.random() * 4) | 0];
+    k.style.left = Math.random() * 100 + "vw";
+    k.style.animationDuration = 5 + Math.random() * 5 + "s";
+    k.style.fontSize = 16 + Math.random() * 22 + "px";
+    document.body.appendChild(k);
+    setTimeout(function () { k.remove(); }, 10500);
+  }, 450);
+
+  // havai fişek
+  var c = document.getElementById("c"), x = c.getContext("2d"), kivilcim = [], fisekAcik = false;
+  function boyutla() { c.width = innerWidth; c.height = innerHeight; }
+  function fisek() {
+    var cx = innerWidth * (0.15 + Math.random() * 0.7), cy = innerHeight * (0.12 + Math.random() * 0.4);
+    var ton = Math.random() * 360;
+    for (var i = 0; i < 110; i++) {
+      var a = Math.random() * 6.283, h = 2 + Math.random() * 6;
+      kivilcim.push({ x: cx, y: cy, vx: Math.cos(a) * h, vy: Math.sin(a) * h, o: 1,
+        renk: "hsla(" + ((ton + Math.random() * 40) % 360) + ",100%,60%," });
+    }
+  }
+  function ciz() {
+    x.globalCompositeOperation = "destination-out";
+    x.fillStyle = "rgba(0,0,0,0.18)"; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = "lighter";
+    for (var i = kivilcim.length - 1; i >= 0; i--) {
+      var k = kivilcim[i];
+      k.vy += 0.05; k.vx *= 0.985; k.vy *= 0.985; k.x += k.vx; k.y += k.vy; k.o -= 0.011;
+      if (k.o <= 0) { kivilcim.splice(i, 1); continue; }
+      x.fillStyle = k.renk + k.o + ")"; x.beginPath(); x.arc(k.x, k.y, 2.2, 0, 6.283); x.fill();
+    }
+    if (fisekAcik && Math.random() < 0.06) fisek();
+    requestAnimationFrame(ciz);
+  }
+
+  evet.addEventListener("click", function () {
+    document.getElementById("butonlar").style.display = "none";
+    document.getElementById("soru").style.display = "none";
+    document.getElementById("ayi").style.display = "none";
+    hayir.style.display = "none";
+    document.getElementById("son").style.display = "block";
+    fisekAcik = true; fisek(); fisek(); fisek();
+  });
+
+  addEventListener("resize", boyutla);
+  boyutla(); ciz();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gökyüzüne bak ✨</title>
+<!--
+  Yıldızlardan isim. erdemlikod
+  Gece gökyüzünde yıldızlar birleşip adı takımyıldız olarak yazar.
+  Kişiye özel link:  index.html?isim=Elif&tarih=14.02.2025&kimden=Mert
+  Sadece animasyon: hiçbir veri okumaz, göndermez.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%, #1b2a5a 0%, #070b1f 55%, #02030a 100%); }
+  canvas { display: block; width: 100%; height: 100%; }
+  .yazi { position: fixed; left: 0; right: 0; text-align: center; color: #dfe8ff;
+    font-family: Georgia, "Times New Roman", serif; opacity: 0; transition: opacity 2s; pointer-events: none; }
+  #ust { top: 9vh; font-size: clamp(15px, 2.6vh, 24px); letter-spacing: 3px; font-style: italic; }
+  #alt { bottom: 10vh; font-size: clamp(16px, 3vh, 30px); letter-spacing: 6px; }
+  #imza { bottom: 5vh; font-size: clamp(12px, 1.9vh, 18px); font-style: italic; color: #9fb0e0; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="yazi" id="ust">bu gece gökyüzüne senin adını yazdım</div>
+<div class="yazi" id="alt"></div>
+<div class="yazi" id="imza"></div>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  function temiz(s, yedek, n) { s = (s || "").trim().slice(0, n || 16); return s || yedek; }
+  var ISIM = temiz(q.get("isim"), "Sen");
+  var TARIH = temiz(q.get("tarih"), "", 20);
+  var KIMDEN = temiz(q.get("kimden"), "");
+
+  var c = document.getElementById("c"), x = c.getContext("2d");
+  var W, H, DPR = Math.min(2, devicePixelRatio || 1);
+  var arka = [], dugum = [], cizgi = [], kayan = [], basla = performance.now();
+
+  function boyutla() {
+    W = innerWidth; H = innerHeight;
+    c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    arka = [];
+    for (var i = 0; i < (W * H) / 2600; i++)
+      arka.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2,
+                  f: Math.random() * 6.28, h: 0.5 + Math.random() * 2 });
+    takimyildiz();
+  }
+
+  // Yazıdan seyrek noktalar al, komşuları çizgiyle bağla
+  function takimyildiz() {
+    var o = document.createElement("canvas"), ox = o.getContext("2d");
+    o.width = W; o.height = H;
+    var boy = Math.min(H * 0.3, W * 1.5 / Math.max(3, ISIM.length));
+    ox.font = "700 " + boy + "px Georgia, serif";
+    ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillStyle = "#fff";
+    ox.fillText(ISIM, W / 2, H * 0.47);
+    var d = ox.getImageData(0, 0, W, H).data, adim = Math.max(10, Math.round(boy / 7));
+    dugum = [];
+    for (var y = 0; y < H; y += adim)
+      for (var xx = 0; xx < W; xx += adim) {
+        var jx = xx + (Math.random() - 0.5) * adim * 0.5, jy = y + (Math.random() - 0.5) * adim * 0.5;
+        var px = Math.round(jx), py = Math.round(jy);
+        if (px >= 0 && py >= 0 && px < W && py < H && d[(py * W + px) * 4 + 3] > 128)
+          dugum.push({ x: jx, y: jy, r: 1.6 + Math.random() * 1.6 });
+      }
+    dugum.sort(function (a, b) { return a.x - b.x; });
+    var sinir = adim * 1.6, gorulen = {};
+    cizgi = [];
+    for (var i = 0; i < dugum.length; i++) {
+      var en = [];
+      for (var j = 0; j < dugum.length; j++) {
+        if (i === j) continue;
+        var dx = dugum[i].x - dugum[j].x, dy = dugum[i].y - dugum[j].y, uz = Math.sqrt(dx * dx + dy * dy);
+        if (uz < sinir) en.push([uz, j]);
+      }
+      en.sort(function (a, b) { return a[0] - b[0]; });
+      for (var k = 0; k < Math.min(2, en.length); k++) {
+        var a = Math.min(i, en[k][1]), b = Math.max(i, en[k][1]), anahtar = a + "-" + b;
+        if (!gorulen[anahtar]) { gorulen[anahtar] = 1; cizgi.push([a, b]); }
+      }
+    }
+    cizgi.sort(function (p, r) { return Math.min(dugum[p[0]].x, dugum[p[1]].x) - Math.min(dugum[r[0]].x, dugum[r[1]].x); });
+  }
+
+  function kare(simdi) {
+    var t = (simdi - basla) / 1000;
+    x.clearRect(0, 0, W, H);
+
+    for (var i = 0; i < arka.length; i++) {
+      var s = arka[i], parl = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.h + s.f));
+      x.fillStyle = "rgba(220,230,255," + parl + ")";
+      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.283); x.fill();
+    }
+
+    // 1) yıldızlar tek tek yanar (1-3 sn), 2) çizgiler soldan sağa çizilir (3-7 sn)
+    var yanma = Math.min(1, Math.max(0, (t - 1) / 2));
+    for (var n = 0; n < dugum.length; n++) {
+      var g = dugum[n];
+      if (n / dugum.length > yanma) break;
+      var titr = 0.75 + 0.25 * Math.sin(t * 3 + n);
+      var grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 6);
+      grd.addColorStop(0, "rgba(255,255,255," + titr + ")");
+      grd.addColorStop(0.25, "rgba(170,200,255," + titr * 0.5 + ")");
+      grd.addColorStop(1, "rgba(120,150,255,0)");
+      x.fillStyle = grd; x.beginPath(); x.arc(g.x, g.y, g.r * 6, 0, 6.283); x.fill();
+    }
+    var cizim = Math.min(1, Math.max(0, (t - 3) / 4)) * cizgi.length;
+    x.strokeStyle = "rgba(170,200,255,0.55)"; x.lineWidth = 1.2;
+    x.shadowColor = "#8fb4ff"; x.shadowBlur = 6;
+    for (var m = 0; m < cizim; m++) {
+      var a = dugum[cizgi[m][0]], b = dugum[cizgi[m][1]], oran = Math.min(1, cizim - m);
+      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(a.x + (b.x - a.x) * oran, a.y + (b.y - a.y) * oran); x.stroke();
+    }
+    x.shadowBlur = 0;
+
+    // kayan yıldızlar
+    if (t > 7 && Math.random() < 0.012)
+      kayan.push({ x: Math.random() * W, y: Math.random() * H * 0.4, vx: 9 + Math.random() * 6, vy: 4 + Math.random() * 3, o: 1 });
+    for (var k = kayan.length - 1; k >= 0; k--) {
+      var ky = kayan[k];
+      var grad = x.createLinearGradient(ky.x, ky.y, ky.x - ky.vx * 10, ky.y - ky.vy * 10);
+      grad.addColorStop(0, "rgba(255,255,255," + ky.o + ")"); grad.addColorStop(1, "rgba(255,255,255,0)");
+      x.strokeStyle = grad; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(ky.x, ky.y); x.lineTo(ky.x - ky.vx * 10, ky.y - ky.vy * 10); x.stroke();
+      ky.x += ky.vx; ky.y += ky.vy; ky.o -= 0.012;
+      if (ky.o <= 0) kayan.splice(k, 1);
+    }
+    requestAnimationFrame(kare);
+  }
+
+  document.getElementById("alt").textContent = TARIH;
+  document.getElementById("imza").textContent = KIMDEN ? "— " + KIMDEN : "";
+  setTimeout(function () { document.getElementById("ust").style.opacity = 1; }, 300);
+  setTimeout(function () { document.getElementById("alt").style.opacity = 1;
+                           document.getElementById("imza").style.opacity = 1; }, 7200);
+  addEventListener("resize", boyutla);
+  boyutla(); requestAnimationFrame(kare);
+})();
+</script>
+</body>
+</html>
