@@ -57,7 +57,7 @@
   var SORU = temiz(q.get("soru"), "Benimle çıkar mısın?", 60);
   var KIMDEN = temiz(q.get("kimden"), "");
 
-  document.getElementById("soru").textContent = (ISIM ? ISIM + ", " : "") + SORU;
+  document.getElementById("soru").textContent = ISIM ? ISIM + ", " + SORU.charAt(0).toLocaleLowerCase("tr") + SORU.slice(1) : SORU;
   document.getElementById("imza").textContent = KIMDEN ? "— " + KIMDEN : "Ekran görüntüsü al, kanıt olsun 😌";
 
   var evet = document.getElementById("evet"), hayir = document.getElementById("hayir");
