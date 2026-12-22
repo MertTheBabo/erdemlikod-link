@@ -8,7 +8,8 @@
 <!--
   Kankaya şaka ekranı. erdemlikod
   Tamamen zararsız: sadece yazı ve animasyon. Gösterilen tüm "bilgiler" uydurma.
-  Cihazdan hiçbir şey okumaz, hiçbir yere bir şey göndermez, izin istemez,
+  Sadece tarayıcının kendi bildirdiği genel cihaz adını (ör. "iPhone · Safari") ekranda gösterir;
+  bunu hiçbir yere kaydetmez ya da göndermez. Başka hiçbir şey okumaz, izin istemez,
   başka sayfa açmaz, tam ekrana kilitlemez, geri tuşunu engellemez.
   Şaka ~25. saniyede kendiliğinden açıklanır; sekme arkada kalsa bile en geç ~27. saniyede açıklanır.
   Dokunmak animasyonu atlatmaz.
@@ -204,6 +205,47 @@
   var DOSYA = ISIM.toLocaleLowerCase("tr").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o")
     .replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "hedef";
 
+  // ---- cihaz etiketi: sadece tarayıcının bildirdiği genel ad, yalnızca ekranda gösterilir ----
+  var CIHAZ = "bilinmeyen cihaz", MODEL = "";
+  function marka(m) { return /^SM-/.test(m) ? "Samsung " + m : /^(M\d{4}|2\d{3}[0-9A-Z]{4,})/.test(m) ? "Xiaomi " + m : m; }
+  (function () {
+    var ua = navigator.userAgent || "", m, tarayici = "";
+    if (/Instagram/.test(ua)) tarayici = "Instagram";
+    else if (/FBAN|FBAV/.test(ua)) tarayici = "Facebook";
+    else if (/SamsungBrowser/.test(ua)) tarayici = "Samsung Internet";
+    else if (/EdgiOS|EdgA|Edg\//.test(ua)) tarayici = "Edge";
+    else if (/OPR\/|OPiOS/.test(ua)) tarayici = "Opera";
+    else if (/FxiOS|Firefox\//.test(ua)) tarayici = "Firefox";
+    else if (/CriOS|Chrome\//.test(ua)) tarayici = "Chrome";
+    else if (/Safari\//.test(ua)) tarayici = "Safari";
+    var parca = [];
+    if (/iPhone/.test(ua)) { parca.push("iPhone"); m = ua.match(/OS (\d+)[_.](\d+)/); if (m) parca.push("iOS " + m[1] + "." + m[2]); }
+    else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) { parca.push("iPad"); }
+    else if (/Android/.test(ua)) {
+      m = ua.match(/Android [^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?\)/);
+      MODEL = m && m[1] && m[1] !== "K" && !/^wv$/.test(m[1]) ? m[1].trim() : "";
+      parca.push(MODEL ? marka(MODEL) : "Android");
+      m = ua.match(/Android (\d+(?:\.\d+)?)/); if (m && m[1] !== "10" || (m && MODEL)) parca.push("Android " + m[1]);
+    }
+    else if (/Windows/.test(ua)) parca.push("Windows PC");
+    else if (/Macintosh/.test(ua)) parca.push("Mac");
+    else if (/Linux/.test(ua)) parca.push("Linux");
+    if (tarayici) parca.push(tarayici);
+    if (parca.length) CIHAZ = parca.join(" · ");
+    // Yeni Android Chrome modeli UA'da gizler; tarayıcı izin istemeden verirse kullan
+    try {
+      if (/Android/.test(ua) && !MODEL && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then(function (v) {
+          if (v && v.model) {
+            MODEL = v.model;
+            var surum = v.platformVersion ? "Android " + v.platformVersion.split(".")[0] : "Android";
+            CIHAZ = [marka(MODEL), surum].concat(tarayici ? [tarayici] : []).join(" · ");
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+
   // ---- zaman çizelgesi: gerçek geçen süreye göre çalışır, sekme arkada kalsa da kayma olmaz ----
   var olaylar = [], siradaki = 0, baslangic = 0, bitti = false, terminalBas = 0, saat = null;
   var ACIKLAMA = 25500, EN_GEC = 27000;
@@ -281,7 +323,8 @@
       [0, "uzak oturum isteği alındı", "gri"],
       [260, "el sıkışma tamam  tls1.3  aes-256-gcm", "gri"],
       [180, "oturum açıldı  id=7f3a9c2e  kaynak=91.***.***.204", ""],
-      [520, "hedef cihaz: " + ISIM, "beyaz"],
+      [520, "hedef: " + ISIM, "beyaz"],
+      [240, function () { return "cihaz: " + CIHAZ; }, "beyaz"],
       [700, "yetki yükseltiliyor ...", ""],
       [900, ["yetki: tam erişim", "OK"]],
       [160, ["kamera modülü", "OK"]],
@@ -298,7 +341,8 @@
     ];
     kayit.forEach(function (k) {
       t += k[0];
-      ekle(t, Array.isArray(k[1]) ? function () { durum(k[1][0], k[1][1]); } : function () { satir(k[1], k[2]); });
+      ekle(t, Array.isArray(k[1]) ? function () { durum(k[1][0], k[1][1]); }
+        : function () { satir(typeof k[1] === "function" ? k[1]() : k[1], k[2]); });
     });
     ekle(t - 2600, kirp);
     // 3) Aktarım çubukları
@@ -316,7 +360,8 @@
       " durum : yükleme bitti",
       "--------------------------------"
     ];
-    ozet.forEach(function (s, i) { ekle(t + i * 110, function () { satir(s, "kirmizi", false); }); });
+    ozet.splice(3, 0, function () { return " cihaz : " + CIHAZ; });
+    ozet.forEach(function (s, i) { ekle(t + i * 110, function () { satir(typeof s === "function" ? s() : s, "kirmizi", false); }); });
     t += ozet.length * 110 + 600;
     ekle(t, function () { satir("herkese açık bağlantı oluşturuluyor ...", "kirmizi"); });
     t += 900;
