@@ -56,18 +56,32 @@
     var boy = Math.min(H * 0.3, W * 1.5 / Math.max(3, ISIM.length));
     ox.font = "700 " + boy + "px Georgia, serif";
     ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillStyle = "#fff";
-    ox.fillText(ISIM, W / 2, H * 0.47);
-    var d = ox.getImageData(0, 0, W, H).data, adim = Math.max(10, Math.round(boy / 7));
+    ox.lineWidth = Math.max(2, boy / 45); ox.strokeStyle = "#fff";
+    ox.strokeText(ISIM, W / 2, H * 0.47);
+    // Harflerin dış hattından eşit aralıklı yıldızlar seç
+    var d = ox.getImageData(0, 0, W, H).data, adim = Math.max(9, Math.round(boy / 11));
+    var hucre = {}, min2 = adim * adim * 0.8;
     dugum = [];
-    for (var y = 0; y < H; y += adim)
-      for (var xx = 0; xx < W; xx += adim) {
-        var jx = xx + (Math.random() - 0.5) * adim * 0.5, jy = y + (Math.random() - 0.5) * adim * 0.5;
-        var px = Math.round(jx), py = Math.round(jy);
-        if (px >= 0 && py >= 0 && px < W && py < H && d[(py * W + px) * 4 + 3] > 128)
-          dugum.push({ x: jx, y: jy, r: 1.6 + Math.random() * 1.6 });
+    for (var y = 0; y < H; y += 2)
+      for (var xx = 0; xx < W; xx += 2) {
+        if (d[(y * W + xx) * 4 + 3] < 128) continue;
+        var hx = Math.floor(xx / adim), hy = Math.floor(y / adim), yakin = false;
+        for (var a1 = -1; a1 <= 1 && !yakin; a1++)
+          for (var b1 = -1; b1 <= 1 && !yakin; b1++) {
+            var liste = hucre[(hx + a1) + "," + (hy + b1)];
+            if (!liste) continue;
+            for (var q = 0; q < liste.length; q++) {
+              var ddx = liste[q].x - xx, ddy = liste[q].y - y;
+              if (ddx * ddx + ddy * ddy < min2) { yakin = true; break; }
+            }
+          }
+        if (yakin) continue;
+        var yeni = { x: xx, y: y, r: 1.3 + Math.random() * 1.3 };
+        (hucre[hx + "," + hy] = hucre[hx + "," + hy] || []).push(yeni);
+        dugum.push(yeni);
       }
     dugum.sort(function (a, b) { return a.x - b.x; });
-    var sinir = adim * 1.6, gorulen = {};
+    var sinir = adim * 1.45, gorulen = {};
     cizgi = [];
     for (var i = 0; i < dugum.length; i++) {
       var en = [];
@@ -101,11 +115,11 @@
       var g = dugum[n];
       if (n / dugum.length > yanma) break;
       var titr = 0.75 + 0.25 * Math.sin(t * 3 + n);
-      var grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 6);
+      var grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4);
       grd.addColorStop(0, "rgba(255,255,255," + titr + ")");
       grd.addColorStop(0.25, "rgba(170,200,255," + titr * 0.5 + ")");
       grd.addColorStop(1, "rgba(120,150,255,0)");
-      x.fillStyle = grd; x.beginPath(); x.arc(g.x, g.y, g.r * 6, 0, 6.283); x.fill();
+      x.fillStyle = grd; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 6.283); x.fill();
     }
     var cizim = Math.min(1, Math.max(0, (t - 3) / 4)) * cizgi.length;
     x.strokeStyle = "rgba(170,200,255,0.55)"; x.lineWidth = 1.2;
