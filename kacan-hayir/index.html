@@ -51,7 +51,47 @@
 <script>
 (function () {
   "use strict";
+
+  // Giriş ekranı: isim yoksa ziyaretçi kendisi yazar, sonra animasyon başlar
+  function girisEkrani(q, o) {
+    if ((q.get("isim") || "").trim()) return false;
+    var st = document.createElement("style");
+    st.textContent =
+      "#giris{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px;background:" + o.bg + ";font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+      "#giris form{width:100%;max-width:380px;background:" + o.kart + ";border-radius:22px;padding:30px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:" + o.renk + ";text-align:center}" +
+      "#giris h1{margin:0 0 6px;font-size:24px}#giris p{margin:0 0 22px;opacity:.75;font-size:14px}" +
+      "#giris label{display:block;text-align:left;font-size:13px;opacity:.8;margin:12px 0 6px}" +
+      "#giris input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.08);color:inherit;font-size:16px;outline:none}" +
+      "#giris input:focus{border-color:" + o.vurgu + "}" +
+      "#giris button{margin-top:22px;width:100%;padding:14px;border:0;border-radius:14px;background:" + o.vurgu + ";color:#fff;font-size:17px;font-weight:700;cursor:pointer}" +
+      "#giris small{display:block;margin-top:14px;opacity:.6;font-size:12px}";
+    document.head.appendChild(st);
+    var kap = document.createElement("div"); kap.id = "giris";
+    var f = document.createElement("form"); f.autocomplete = "off";
+    var h = document.createElement("h1"); h.textContent = o.baslik; f.appendChild(h);
+    var p = document.createElement("p"); p.textContent = o.alt; f.appendChild(p);
+    var girdiler = [];
+    o.alanlar.forEach(function (a, i) {
+      var l = document.createElement("label"); l.textContent = a.etiket;
+      var g = document.createElement("input"); g.name = a.ad; g.placeholder = a.ph || "";
+      g.maxLength = a.max || 20; g.required = !!a.zorunlu; if (i === 0) g.autofocus = true;
+      l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g); girdiler.push(g);
+    });
+    var b = document.createElement("button"); b.type = "submit"; b.textContent = o.dugme; f.appendChild(b);
+    var s = document.createElement("small"); s.textContent = "Sonra adres çubuğundaki linki kopyalayıp gönderebilirsin."; f.appendChild(s);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var yeni = new URLSearchParams();
+      girdiler.forEach(function (g) { var v = g.value.trim(); if (v) yeni.set(g.name, v); });
+      if (!yeni.get("isim")) return;
+      location.assign(location.pathname + "?" + yeni.toString());
+    });
+    kap.appendChild(f); document.body.appendChild(kap);
+    setTimeout(function () { girdiler[0].focus(); }, 50);
+    return true;
+  }
   var q = new URLSearchParams(location.search);
+  if (girisEkrani(q, {"bg": "linear-gradient(135deg,#ffd6e5,#ff9ec0)", "kart": "#ffffff", "renk": "#8a1240", "vurgu": "#ff2d6f", "baslik": "Kime soruyorsun? 🥺", "alt": "Soru bu isimle sorulacak. Hayır butonu kaçacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Soruyu hazırla 💌"})) return;
   function temiz(s, yedek, n) { s = (s || "").trim().slice(0, n || 20); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "");
   var SORU = temiz(q.get("soru"), "Benimle çıkar mısın?", 60);
