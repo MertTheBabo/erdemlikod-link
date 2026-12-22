@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Gökyüzüne bak ✨</title>
+<!--
+  Yıldızlardan isim. erdemlikod
+  Gece gökyüzünde yıldızlar birleşip adı takımyıldız olarak yazar.
+  Kişiye özel link:  index.html?isim=Elif&tarih=14.02.2025&kimden=Mert
+  Sadece animasyon: hiçbir veri okumaz, göndermez.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%, #1b2a5a 0%, #070b1f 55%, #02030a 100%); }
+  canvas { display: block; width: 100%; height: 100%; }
+  .yazi { position: fixed; left: 0; right: 0; text-align: center; color: #dfe8ff;
+    font-family: Georgia, "Times New Roman", serif; opacity: 0; transition: opacity 2s; pointer-events: none; }
+  #ust { top: calc(9vh + env(safe-area-inset-top)); font-size: clamp(14px, min(2.6vh, 4.2vw), 24px); letter-spacing: 2px; padding: 0 14px; font-style: italic; }
+  #alt { bottom: calc(10vh + env(safe-area-inset-bottom)); font-size: clamp(16px, 3vh, 30px); letter-spacing: 6px; }
+  #imza { bottom: calc(5vh + env(safe-area-inset-bottom)); font-size: clamp(12px, 1.9vh, 18px); font-style: italic; color: #9fb0e0; }
+  /* mobil öncelikli ortak ayarlar */
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+    -webkit-user-select: none; user-select: none; }
+  input { -webkit-user-select: text; user-select: text; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="yazi" id="ust">bu gece gökyüzüne senin adını yazdım</div>
+<div class="yazi" id="alt"></div>
+<div class="yazi" id="imza"></div>
+<script>
+(function () {
+  "use strict";
+
+  // Link verisi: isim linkin içinde kodlu (?d=...), adreste açıkça görünmez
+  // Her linkte rastgele bir anahtarla karıştırılır: aynı isim bile her seferinde farklı görünür
+  function kodla(s) {
+    var b = unescape(encodeURIComponent(s)), t = Math.floor(Math.random() * 256), o = String.fromCharCode(t);
+    for (var i = 0; i < b.length; i++) o += String.fromCharCode(b.charCodeAt(i) ^ ((t + i * 31) & 255));
+    return btoa(o).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function ham(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return atob(s); }
+  function coz(s) {
+    var b = ham(s), t = b.charCodeAt(0), o = "";
+    for (var i = 1; i < b.length; i++) o += String.fromCharCode(b.charCodeAt(i) ^ ((t + (i - 1) * 31) & 255));
+    try { o = decodeURIComponent(escape(o)); if (/^isim=/m.test(o)) return o; } catch (e) {}
+    return decodeURIComponent(escape(ham(s)));
+  }
+  function paket(p) { var a = []; p.forEach(function (v, k) { a.push(k + "=" + v.replace(/\n/g, " ")); }); return a.join("\n"); }
+  function ac(s) { var p = new URLSearchParams(); s.split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0) p.set(l.slice(0, i), l.slice(i + 1)); }); return p; }
+  function linkVerisi() {
+    var u = new URLSearchParams(location.search), d = u.get("d");
+    if (d) { try { return ac(coz(d)); } catch (e) {} }
+    return u;
+  }
+
+  // Gönderen ekranı: isim yaz -> hazır link -> kopyala / paylaş. Animasyon burada başlamaz.
+  function girisEkrani(q, o) {
+    if ((q.get("isim") || "").trim()) return false;
+    var st = document.createElement("style");
+    st.textContent =
+      "#giris{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:" + o.bg + ";font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow-y:auto}" +
+      "#giris .kart{width:100%;max-width:400px;background:" + o.kart + ";border-radius:22px;padding:26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:" + o.renk + ";text-align:center;margin:auto}" +
+      "#giris h1{margin:0 0 6px;font-size:clamp(20px,6vw,24px);line-height:1.25}#giris p{margin:0 0 18px;opacity:.78;font-size:14px;line-height:1.45}" +
+      "#giris label{display:block;text-align:left;font-size:13px;opacity:.8;margin:12px 0 6px}" +
+      "#giris input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.08);color:inherit;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}" +
+      "#giris input:focus{border-color:" + o.vurgu + "}" +
+      "#giris .link{font-size:14px;text-align:center;font-family:ui-monospace,Menlo,monospace}" +
+      "#giris button,#giris a.b{display:block;box-sizing:border-box;margin-top:12px;width:100%;padding:14px;border:0;border-radius:14px;background:" + o.vurgu + ";color:#fff;font-size:17px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}" +
+      "#giris .ilk{margin-top:20px}#giris .wa{background:#25D366}" +
+      "#giris .ikinci,#giris a.ikinci{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.4);font-weight:600;font-size:15px;padding:12px}" +
+      "#giris .sira{display:flex;gap:10px}#giris .sira>*{flex:1}" +
+      "#giris small{display:block;margin-top:14px;opacity:.6;font-size:12px;line-height:1.4}";
+    document.head.appendChild(st);
+    var kap = document.createElement("div"); kap.id = "giris";
+    function el(tag, sinif, yazi) { var e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
+
+    function formGoster() {
+      kap.innerHTML = "";
+      var f = el("form", "kart"); f.autocomplete = "off";
+      f.appendChild(el("h1", "", o.baslik)); f.appendChild(el("p", "", o.alt));
+      var girdiler = [];
+      o.alanlar.forEach(function (a, i) {
+        var l = el("label", "", a.etiket), g = document.createElement("input");
+        g.name = a.ad; g.placeholder = a.ph || ""; g.maxLength = a.max || 20; g.required = !!a.zorunlu;
+        l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g); girdiler.push(g);
+      });
+      var b = el("button", "ilk", o.dugme); b.type = "submit"; f.appendChild(b);
+      f.appendChild(el("small", "", "Link bir sonraki adımda hazır olacak. Sen göndereceksin, o açınca direkt başlayacak."));
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var yeni = new URLSearchParams();
+        girdiler.forEach(function (g) { var v = g.value.trim().replace(/\s+/g, " "); if (v) yeni.set(g.name, v); });
+        if (!yeni.get("isim")) return;
+        document.activeElement && document.activeElement.blur && document.activeElement.blur();
+        linkGoster(yeni.get("isim"), location.origin + location.pathname + "?d=" + kodla(paket(yeni)));
+      });
+      kap.appendChild(f);
+      setTimeout(function () { if (matchMedia("(pointer:fine)").matches) girdiler[0].focus(); }, 50);
+    }
+
+    function linkGoster(isim, link) {
+      kap.innerHTML = "";
+      var k = el("div", "kart");
+      k.appendChild(el("h1", "", "Link hazır ✅"));
+      k.appendChild(el("p", "", isim + " için hazırladım. Bu linki ona gönder, açınca direkt başlayacak."));
+      var g = document.createElement("input"); g.className = "link"; g.readOnly = true; g.value = link;
+      g.addEventListener("focus", function () { g.select(); });
+      k.appendChild(g);
+      var metin = o.paylas || "";
+      if (navigator.share) {
+        var ps = el("button", "ilk", "Gönder 📤");
+        ps.addEventListener("click", function () { navigator.share({ text: metin, url: link }).catch(function () {}); });
+        k.appendChild(ps);
+      }
+      var wa = el("a", "b wa" + (navigator.share ? "" : " ilk"), "WhatsApp'tan gönder");
+      wa.href = "https://wa.me/?text=" + encodeURIComponent((metin ? metin + " " : "") + link);
+      wa.target = "_blank"; wa.rel = "noopener"; k.appendChild(wa);
+      var kp = el("button", "", "Linki kopyala");
+      kp.addEventListener("click", function () {
+        function oldu() { kp.textContent = "Kopyalandı ✓"; setTimeout(function () { kp.textContent = "Linki kopyala"; }, 1600); }
+        function eski() { g.focus(); g.select(); try { document.execCommand("copy"); oldu(); } catch (e) {} }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(oldu, eski); else eski();
+      });
+      k.appendChild(kp);
+      var sira = el("div", "sira");
+      var on = el("a", "b ikinci", "Önizle 👀"); on.href = link; on.target = "_blank"; on.rel = "noopener";
+      var bs = el("button", "ikinci", "Başka isim"); bs.addEventListener("click", formGoster);
+      sira.appendChild(on); sira.appendChild(bs); k.appendChild(sira);
+      if (o.not) k.appendChild(el("small", "", o.not));
+      kap.appendChild(k);
+    }
+
+    document.body.appendChild(kap);
+    formGoster();
+    return true;
+  }
+
+  var q = linkVerisi();
+  if (girisEkrani(q, {"bg": "radial-gradient(ellipse at 50% 100%,#16224f,#05060f 70%)", "kart": "#0c1230", "renk": "#e6ecff", "vurgu": "#5b7cff", "baslik": "Gökyüzüne kimin adını yazalım? ✨", "alt": "İsim yıldızlarla takımyıldız olarak çizilecek.", "alanlar": [{"ad": "isim", "etiket": "İsim", "ph": "Elif", "zorunlu": true, "max": 16}, {"ad": "tarih", "etiket": "Özel bir tarih (isteğe bağlı)", "ph": "14.02.2025"}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Linki oluştur ✨", "paylas": "Gökyüzüne bak ✨"})) return;
+  function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 16); return s || yedek; }
+  var ISIM = temiz(q.get("isim"), "Sen");
+  var TARIH = temiz(q.get("tarih"), "", 20);
+  var KIMDEN = temiz(q.get("kimden"), "");
+
+  var c = document.getElementById("c"), x = c.getContext("2d");
+  var W, H, DPR = Math.min(2, devicePixelRatio || 1);
+  var arka = [], dugum = [], cizgi = [], kayan = [], basla = performance.now();
+
+  function boyutla() {
+    W = innerWidth; H = innerHeight;
+    c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    arka = [];
+    for (var i = 0; i < (W * H) / 2600; i++)
+      arka.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2,
+                  f: Math.random() * 6.28, h: 0.5 + Math.random() * 2 });
+    takimyildiz();
+  }
+
+  // Yazıdan seyrek noktalar al, komşuları çizgiyle bağla
+  function takimyildiz() {
+    var o = document.createElement("canvas"), ox = o.getContext("2d");
+    o.width = W; o.height = H;
+    // İsmi ekrana sığdır; dar ekranda çok kelimeli isim iki satır olur
+    var satirlar = [ISIM], kel = ISIM.split(" ");
+    if (kel.length > 1 && W < H) { var o2 = Math.ceil(kel.length / 2); satirlar = [kel.slice(0, o2).join(" "), kel.slice(o2).join(" ")]; }
+    var boy = H * 0.3 / satirlar.length;
+    ox.font = "700 " + boy + "px Georgia, serif";
+    var genis = Math.max.apply(null, satirlar.map(function (l) { return ox.measureText(l).width; }));
+    if (genis > W * 0.86) boy *= W * 0.86 / genis;
+    ox.font = "700 " + boy + "px Georgia, serif";
+    ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillStyle = "#fff";
+    ox.lineWidth = Math.max(2, boy / 45); ox.strokeStyle = "#fff";
+    satirlar.forEach(function (l, i) { ox.strokeText(l, W / 2, H * 0.47 + (i - (satirlar.length - 1) / 2) * boy * 1.1); });
+    // Harflerin dış hattından eşit aralıklı yıldızlar seç
+    var d = ox.getImageData(0, 0, W, H).data, adim = Math.max(9, Math.round(boy / 11));
+    var hucre = {}, min2 = adim * adim * 0.8;
+    dugum = [];
+    for (var y = 0; y < H; y += 2)
+      for (var xx = 0; xx < W; xx += 2) {
+        if (d[(y * W + xx) * 4 + 3] < 128) continue;
+        var hx = Math.floor(xx / adim), hy = Math.floor(y / adim), yakin = false;
+        for (var a1 = -1; a1 <= 1 && !yakin; a1++)
+          for (var b1 = -1; b1 <= 1 && !yakin; b1++) {
+            var liste = hucre[(hx + a1) + "," + (hy + b1)];
+            if (!liste) continue;
+            for (var q = 0; q < liste.length; q++) {
+              var ddx = liste[q].x - xx, ddy = liste[q].y - y;
+              if (ddx * ddx + ddy * ddy < min2) { yakin = true; break; }
+            }
+          }
+        if (yakin) continue;
+        var yeni = { x: xx, y: y, r: 1.3 + Math.random() * 1.3 };
+        (hucre[hx + "," + hy] = hucre[hx + "," + hy] || []).push(yeni);
+        dugum.push(yeni);
+      }
+    dugum.sort(function (a, b) { return a.x - b.x; });
+    var sinir = adim * 1.45, gorulen = {};
+    cizgi = [];
+    for (var i = 0; i < dugum.length; i++) {
+      var en = [];
+      for (var j = 0; j < dugum.length; j++) {
+        if (i === j) continue;
+        var dx = dugum[i].x - dugum[j].x, dy = dugum[i].y - dugum[j].y, uz = Math.sqrt(dx * dx + dy * dy);
+        if (uz < sinir) en.push([uz, j]);
+      }
+      en.sort(function (a, b) { return a[0] - b[0]; });
+      for (var k = 0; k < Math.min(2, en.length); k++) {
+        var a = Math.min(i, en[k][1]), b = Math.max(i, en[k][1]), anahtar = a + "-" + b;
+        if (!gorulen[anahtar]) { gorulen[anahtar] = 1; cizgi.push([a, b]); }
+      }
+    }
+    cizgi.sort(function (p, r) { return Math.min(dugum[p[0]].x, dugum[p[1]].x) - Math.min(dugum[r[0]].x, dugum[r[1]].x); });
+  }
+
+  function kare(simdi) {
+    var t = (simdi - basla) / 1000;
+    x.clearRect(0, 0, W, H);
+
+    for (var i = 0; i < arka.length; i++) {
+      var s = arka[i], parl = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.h + s.f));
+      x.fillStyle = "rgba(220,230,255," + parl + ")";
+      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.283); x.fill();
+    }
+
+    // 1) yıldızlar tek tek yanar (1-3 sn), 2) çizgiler soldan sağa çizilir (3-7 sn)
+    var yanma = Math.min(1, Math.max(0, (t - 1) / 2));
+    for (var n = 0; n < dugum.length; n++) {
+      var g = dugum[n];
+      if (n / dugum.length > yanma) break;
+      var titr = 0.75 + 0.25 * Math.sin(t * 3 + n);
+      var grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4);
+      grd.addColorStop(0, "rgba(255,255,255," + titr + ")");
+      grd.addColorStop(0.25, "rgba(170,200,255," + titr * 0.5 + ")");
+      grd.addColorStop(1, "rgba(120,150,255,0)");
+      x.fillStyle = grd; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 6.283); x.fill();
+    }
+    var cizim = Math.min(1, Math.max(0, (t - 3) / 4)) * cizgi.length;
+    x.strokeStyle = "rgba(170,200,255,0.55)"; x.lineWidth = 1.2;
+    x.shadowColor = "#8fb4ff"; x.shadowBlur = 6;
+    for (var m = 0; m < cizim; m++) {
+      var a = dugum[cizgi[m][0]], b = dugum[cizgi[m][1]], oran = Math.min(1, cizim - m);
+      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(a.x + (b.x - a.x) * oran, a.y + (b.y - a.y) * oran); x.stroke();
+    }
+    x.shadowBlur = 0;
+
+    // kayan yıldızlar
+    if (t > 7 && Math.random() < 0.012)
+      kayan.push({ x: Math.random() * W, y: Math.random() * H * 0.4, vx: 9 + Math.random() * 6, vy: 4 + Math.random() * 3, o: 1 });
+    for (var k = kayan.length - 1; k >= 0; k--) {
+      var ky = kayan[k];
+      var grad = x.createLinearGradient(ky.x, ky.y, ky.x - ky.vx * 10, ky.y - ky.vy * 10);
+      grad.addColorStop(0, "rgba(255,255,255," + ky.o + ")"); grad.addColorStop(1, "rgba(255,255,255,0)");
+      x.strokeStyle = grad; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(ky.x, ky.y); x.lineTo(ky.x - ky.vx * 10, ky.y - ky.vy * 10); x.stroke();
+      ky.x += ky.vx; ky.y += ky.vy; ky.o -= 0.012;
+      if (ky.o <= 0) kayan.splice(k, 1);
+    }
+    requestAnimationFrame(kare);
+  }
+
+  document.getElementById("alt").textContent = TARIH;
+  document.getElementById("imza").textContent = KIMDEN ? "— " + KIMDEN : "";
+  setTimeout(function () { document.getElementById("ust").style.opacity = 1; }, 300);
+  setTimeout(function () { document.getElementById("alt").style.opacity = 1;
+                           document.getElementById("imza").style.opacity = 1; }, 7200);
+  var rz; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(boyutla, 200); });
+  boyutla(); requestAnimationFrame(kare);
+})();
+</script>
+</body>
+</html>
