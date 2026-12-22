@@ -28,7 +28,7 @@
   #hayir.kacak { position: fixed; z-index: 3; }
   #son { display: none; z-index: 2; }
   #son h1 { font-size: clamp(40px, 9vh, 100px); margin-bottom: 1vh; }
-  #son p { color: #7a0f37; font-size: clamp(18px, 3vh, 28px); margin: 0; }
+  #son p { color: #7a0f37; font-size: clamp(18px, 3vh, 28px); margin: 0; white-space: pre-line; }
   .kalp { position: fixed; bottom: -40px; font-size: 24px; animation: uc linear forwards; z-index: 1; }
   @keyframes uc { to { transform: translateY(-115vh) rotate(25deg); opacity: 0; } }
 </style>
@@ -44,7 +44,7 @@
   </div>
   <div id="son">
     <div id="ayi2" style="font-size:clamp(70px,14vh,140px)">🥰</div>
-    <h1>Biliyordum ❤️</h1>
+    <h1>Barıştık ❤️</h1>
     <p id="imza"></p>
   </div>
 </div>
@@ -94,11 +94,11 @@
   if (girisEkrani(q, {"bg": "linear-gradient(135deg,#ffd6e5,#ff9ec0)", "kart": "#ffffff", "renk": "#8a1240", "vurgu": "#ff2d6f", "baslik": "Kime soruyorsun? 🥺", "alt": "Soru bu isimle sorulacak. Hayır butonu kaçacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Soruyu hazırla 💌"})) return;
   function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 20); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "");
-  var SORU = temiz(q.get("soru"), "Benimle çıkar mısın?", 60);
+  var SORU = temiz(q.get("soru"), "Barışalım mı?", 60);
   var KIMDEN = temiz(q.get("kimden"), "");
 
   document.getElementById("soru").textContent = ISIM ? ISIM + ", " + SORU.charAt(0).toLocaleLowerCase("tr") + SORU.slice(1) : SORU;
-  document.getElementById("imza").textContent = (KIMDEN ? KIMDEN + " çok mutlu ❤️  " : "") + "Ekran görüntüsü al, kanıt olsun 😌";
+  document.getElementById("imza").textContent = "Bir daha küsmek yok 🤝" + (KIMDEN ? "  — " + KIMDEN : "") + "\nEkran görüntüsü al, kanıt olsun 😌";
 
   var evet = document.getElementById("evet"), hayir = document.getElementById("hayir");
   var YAZILAR = ["Emin misin?", "Bir daha düşün", "Kalbimi kırıyorsun 💔", "Son şansın", "Lütfeeen 🥺", "Peki ya şimdi?"];

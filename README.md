@@ -5,5 +5,5 @@ Hiçbir sayfa ziyaretçinin cihazından veri okumaz veya bir yere veri gönderme
 
 - `parcacik-kalp/?isim=Elif&kimden=Mert`
 - `yildizlardan-isim/?isim=Elif&tarih=14.02.2025&kimden=Mert`
-- `kacan-hayir/?isim=Elif&soru=Benimle çıkar mısın&kimden=Mert`
+- `kacan-hayir/?isim=Elif&soru=Barışalım mı&kimden=Mert`
 - `a7f3k9/?isim=Ahmet&kimden=Mert`
