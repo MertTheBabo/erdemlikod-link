@@ -54,6 +54,14 @@
     opacity: 0; translate: 0 12px; transition: opacity .25s, translate .25s; pointer-events: none; }
   #balon.acik { opacity: 1; translate: 0 0; }
   @media (max-height: 640px) { .bitti #simgeler, #simgeler span { display: none; } }
+  /* simgeye dokununca çıkan küçük pencere: ekranı karartmaz, kurulum arkada sürer */
+  #bilgi { position: fixed; z-index: 4; left: 50%; top: calc(128px + env(safe-area-inset-top)); translate: -50% 0; width: min(300px, calc(100% - 48px)); max-height: none; animation: belir .14s steps(3); }
+  @keyframes belir { from { scale: .85; opacity: 0; } }
+  #bilgi .baslik { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 10px; }
+  #bilgi .baslik span { overflow: hidden; text-overflow: ellipsis; }
+  #bilgiX { flex: none; min-width: 44px; min-height: 40px; margin: 0; padding: 0; line-height: 1; }
+  #bilgi .govde { padding: 14px; } #bilgi .ic { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  #bilgi svg { width: 44px; height: 44px; flex: none; } #bilgi p { margin: 0; }
   #uyari { pointer-events: auto; background: rgba(0, 0, 0, .35); z-index: 5; }
   #uyari .pencere { max-width: 330px; }
   #uyari p { margin: 0 0 18px; }
@@ -107,6 +115,10 @@
   <button id="tekrar">Yeniden kur</button>
 </div>
 <div id="cubukAlt"><div id="gorev"><span></span></div><div id="saat">23:59</div></div>
+<div class="pencere" id="bilgi" role="dialog" aria-labelledby="bilgiAd" aria-describedby="bilgiYazi" hidden>
+  <div class="baslik"><span id="bilgiAd"></span><button type="button" id="bilgiX" aria-label="Kapat">✕</button></div>
+  <div class="govde"><div class="ic"><span id="bilgiResim"></span><p id="bilgiYazi" aria-live="polite"></p></div><button type="button" id="bilgiTamam">Tamam</button></div>
+</div>
 <div id="balon" role="status"></div>
 <script>
 (function () {
@@ -258,40 +270,42 @@
   // zemin, koyu, parlak
   var TEMALAR = { mavi: ["#1d35b4", "#0c1a66", "#ffe14d"], orman: ["#0f5a47", "#06352a", "#ffd166"], visne: ["#8c1d3f", "#4d0b20", "#ffd9a0"],
     gece: ["#33265c", "#150d2e", "#7df0c0"], seker: ["#cf5585", "#7a1f48", "#fff3b8"] };
-  // adim: 6 yazı, uyari: 2 pencere [yazı, düğme], balon: 2 bildirim, simge: [resim, ad, dokununca çıkan]
+  // Havuzlardan her kurulumda rastgele seçilir. uyari: [yazı, düğme], simge: [resim, ad, dokundukça sırayla çıkanlar]
+  var ORTAK_ADIM = ["Eski yılın tozu alınıyor", "Şans dosyası indiriliyor", "Gereksiz dertler siliniyor", "Moral paketi açılıyor", "Kar taneleri tek tek sayılıyor", "Kalan sabır hesaplanıyor", "İyi haberler sıraya diziliyor", "Fazla düşünceler geçici klasöre alınıyor"];
+  var SON_ADIM = ["Burada hep biraz takılır, normal", "Az kaldı, 40 dakikadır az kaldı", "Kapatmayın, tam olacak gibiydi", "Son %1 kendini naza çekiyor"];
   var TURLER = {
     kanka: {
-      adim: ["Ertelenen alarmlar temizleniyor", "“Yarın başlarım” dosyaları taşınıyor", "Kahkaha sesi yükseltiliyor", "Uyku düzeni aranıyor... bulunamadı", "Şarj tasarrufu kapatılıyor, gezmeler açılıyor", "Güzel anılar yedekleniyor"],
-      uyari: [["43 yarım kalmış plan hâlâ açık. Kapatılmadan yeni sürüme taşınacak.", "Taşı gitsin"], ["“5 dakikaya oradayım” özelliği kaldırılamadı. Şu anda kullanan kişi: {isim}", "Alıştık artık"]],
+      adim: ["Ertelenen alarmlar temizleniyor", "“Yarın başlarım” dosyaları taşınıyor", "Kahkaha sesi yükseltiliyor", "Uyku düzeni aranıyor... bulunamadı", "Şarj tasarrufu kapatılıyor, gezmeler açılıyor", "Güzel anılar yedekleniyor", "İptal edilen planlar geri getiriliyor", "Borç defteri kontrol ediliyor... dosya şifreli", "“Son bir bölüm daha” sınırı kaldırılıyor", "Ödünç alınan sweatshirt aranıyor... hâlâ onda", "Grup sohbetinin adı 14. kez değiştiriliyor", "Spor salonu üyeliği aranıyor... 1 kez kullanılmış", "Saçma fikirler onaylanıyor", "Bahane üreticisi güncelleniyor"],
+      uyari: [["43 yarım kalmış plan hâlâ açık. Kapatılmadan yeni sürüme taşınacak.", "Taşı gitsin"], ["“5 dakikaya oradayım” özelliği kaldırılamadı. Şu anda kullanan kişi: {isim}", "Alıştık artık"], ["Hesabı bu sefer kimin ödeyeceği belirlenemedi.", "Taş kağıt makas"], ["“Bir şey diyecektim, unuttum” hatası oluştu. Ayrıntı yok.", "Aklına gelir"]],
       yenilik: ["Daha çok tatil, daha az alarm", "Kötü günlerde otomatik arkadaş desteği"],
       duzelen: ["Gece 3'te eski mesajları okuma hatası giderildi", "“Her şeyi kafaya takma” döngüsü durduruldu"],
       sorun: ["Hâlâ geç cevap yazıyor", "Hesabı hep ben ödüyorum", "“Yoldayım” derken evde", "Sesli mesajı 4 dakika sürüyor"],
-      balon: ["Yeni bildirim: “Neredesin?” (12 kez)", "Kahve seviyesi düşük, takviye önerilir"],
-      simge: [["klasor", "Anılarımız", "Bu klasör dolu. Çoğu gülmekten bulanık çıkmış."], ["cop", "{eski} dertleri", "Çöp kutusu boşaltıldı. Geri yüklenemez."], ["kupa", "Kahve.exe", "Kahve.exe zaten çalışıyor."], ["kalp", "Kanka.ini", "Ayar bulundu: ömür_boyu = evet"]] },
+      balon: ["Yeni bildirim: “Neredesin?” (12 kez)", "Kahve seviyesi düşük, takviye önerilir", "Grup sohbetinde 312 yeni mesaj, konu: hiç", "{isim} yine en son geldi"],
+      simge: [["klasor", "Anılarımız", ["Bu klasör dolu. Çoğu gülmekten bulanık çıkmış.", "{eski} albümünde 214 bulanık, 3 net fotoğraf var.", "Bu klasördeki videolar aileye gösterilemez."]], ["cop", "{eski} dertleri", ["Çöp kutusu boşaltıldı. Geri yüklenemez.", "İçinde 11 iptal edilmiş plan vardı.", "Bu dertler zaten sıkıştırılmıştı."]], ["kupa", "Kahve.exe", ["Kahve.exe zaten çalışıyor.", "Bugünkü 4. bardak. Uyku ertelendi.", "“Bir kahve içelim” 3 haftadır beklemede."]], ["kalp", "Kanka.ini", ["Ayar bulundu: ömür_boyu = evet", "Yedek kanka bulunamadı. Bu tek kopya.", "Ayar değiştirilemez, zaten gerek yok."]]] },
     sevgili: {
-      adim: ["“Önce sen kapat” süresi uzatılıyor", "Ortak fotoğraflar yedekleniyor", "Trip süresi 3 saatten 5 dakikaya indiriliyor", "“Fark etmez” cevabı çözülüyor... çözülemedi", "Sarılma kotası kaldırılıyor", "Birlikte gidilecek yerler listeleniyor"],
-      uyari: [["Depolama neredeyse dolu: 2.365 ortak anı. Silinecek bir şey bulunamadı.", "Hepsi kalsın"], ["“Ne yesek?” sorusu 40 dakikadır yanıt vermiyor.", "Pizza"]],
+      adim: ["“Önce sen kapat” süresi uzatılıyor", "Ortak fotoğraflar yedekleniyor", "Trip süresi 3 saatten 5 dakikaya indiriliyor", "“Fark etmez” cevabı çözülüyor... çözülemedi", "Sarılma kotası kaldırılıyor", "Birlikte gidilecek yerler listeleniyor", "Yıl dönümü hatırlatıcısı kuruluyor... 3 kez", "Ortak çalma listesi eşitleniyor", "Yorgan paylaşımı yarı yarıya ayarlanıyor", "“Hazırım, çıkıyorum” süresi hesaplanıyor... 45 dakika", "Günaydın mesajları sıraya alınıyor", "Kıskançlık ayarı bir tık kısılıyor", "Ortak dizide izinsiz ilerleme engelleniyor", "Özlem seviyesi ölçülüyor... ölçek yetmedi"],
+      uyari: [["Depolama neredeyse dolu: 2.365 ortak anı. Silinecek bir şey bulunamadı.", "Hepsi kalsın"], ["“Ne yesek?” sorusu 40 dakikadır yanıt vermiyor.", "Pizza"], ["{isim} güncellenirken biraz daha tatlı oldu. Bu değişiklik geri alınamaz.", "Alma zaten"], ["Sweatshirt’ün eski sahibine iade edilemedi. Dosya sahiplenilmiş.", "Onda kalsın"]],
       yenilik: ["Sarılmalar artık sınırsız", "Film seçme süresi 2 saatten 10 dakikaya indi"],
       duzelen: ["“Bir şeyim yok” derken bir şeyi olması giderildi", "Yorganı tek başına çekme hatası düzeltildi"],
       sorun: ["Hâlâ üşüyüp hırka almıyor", "“Aç değilim” deyip patatesimi yiyor", "Dizinin yarısında uyuyor", "Hâlâ “fark etmez” diyor"],
-      balon: ["Yeni bildirim: seni düşünen 1 kişi var", "Kalp atışı normalin üstünde"],
-      simge: [["klasor", "Biz", "2.365 öğe. En sevdiğim klasör."], ["cop", "Eski tripler", "Çöp kutusu boşaltıldı. Konusu bir daha açılmayacak."], ["kupa", "İki kahve", "Biri şekersiz, biri senin."], ["kalp", "Kalp.exe", "Bu program senin için çalışıyor."]] },
+      balon: ["Yeni bildirim: seni düşünen 1 kişi var", "Kalp atışı normalin üstünde", "Hatırlatma: bugün daha sarılmadınız", "Hava soğuk, el tutma önerilir"],
+      simge: [["klasor", "Biz", ["2.365 öğe. En sevdiğim klasör.", "En çok açılan dosya: birlikte ilk fotoğraf.", "Klasör boyutu her gün büyüyor."]], ["cop", "Eski tripler", ["Çöp kutusu boşaltıldı. Konusu bir daha açılmayacak.", "Kimin haklı olduğu kayıtlardan silindi.", "1 trip geri dönüşümde, kahveyle çözülür."]], ["kupa", "İki kahve", ["Biri şekersiz, biri senin.", "Soğudu, çünkü sohbet uzadı.", "İkinci bardağın yarısını yine sen içtin."]], ["kalp", "Kalp.exe", ["Bu program senin için çalışıyor.", "Bu program kapatılamıyor.", "{isim} açılınca hızlanıyor."]]] },
     aile: {
-      adim: ["Boş odadaki ışıklar kapatılıyor", "Kayıp terlik teki aranıyor", "Çay demleniyor", "Kumanda aranıyor... koltuğun arasında", "Aile grubuna günaydın görseli yükleniyor", "Saklama kapları kapaklarıyla eşleştiriliyor"],
-      uyari: [["“Üstüne bir şey al” uyarısı kapatılamıyor. Bu özellik kalıcıdır.", "Aldım aldım"], ["Dondurma kutusu açıldı ama içinden sarma çıktı.", "Şaşırmadım"]],
+      adim: ["Boş odadaki ışıklar kapatılıyor", "Kayıp terlik teki aranıyor", "Çay demleniyor", "Kumanda aranıyor... koltuğun arasında", "Aile grubuna günaydın görseli yükleniyor", "Saklama kapları kapaklarıyla eşleştiriliyor", "Poşet içinde poşetler sıkıştırılıyor", "Misafir tabakları kilitleniyor", "Bayram şekerleri saklanıyor... yeri bulundu", "Telefona düşen 1.200 fotoğraf düzenleniyor", "Ev yoğurdu mayalanıyor, lütfen sarsmayın", "Kim kime çekmiş hesaplanıyor", "Pazar kahvaltısı uzatılıyor", "“Vardın mı?” mesajı gönderiliyor"],
+      uyari: [["“Üstüne bir şey al” uyarısı kapatılamıyor. Bu özellik kalıcıdır.", "Aldım aldım"], ["Dondurma kutusu açıldı ama içinden sarma çıktı.", "Şaşırmadım"], ["Misafir 10 dakikaya kapıda. Ev toplanamadı.", "Hepsini odaya at"], ["Wi-Fi şifresi yine unutuldu. Modemin altına bakın.", "Buldum"]],
       yenilik: ["Sofrada herkese bir tabak daha", "Daha sık bir araya gelme desteği"],
       duzelen: ["“Ben demiştim” sıklığı yarıya indirildi", "Kapıda vedalaşma 45 dakikadan 40'a düşürüldü"],
       sorun: ["Görüntülü aramada hâlâ sadece alnı görünüyor", "Telefonda hâlâ bağırarak konuşuyor", "“Tokum” deyince hâlâ tabak dolduruyor", "Klimayı hâlâ gizlice kapatıyor"],
-      balon: ["Yeni bildirim: “Yemek hazır!” (5. çağrı)", "Aile grubunda 84 yeni mesaj var"],
-      simge: [["klasor", "Albüm", "Çocukluk fotoğrafları bulundu. Misafire gösteriliyor."], ["cop", "{eski} dertleri", "Çöp kutusu boşaltıldı. Poşeti saklandı, lazım olur."], ["kupa", "Çay.exe", "Bir bardak daha dolduruldu. Sorulmadı."], ["kalp", "Ailem", "Bu dosya silinemez."]] },
+      balon: ["Yeni bildirim: “Yemek hazır!” (5. çağrı)", "Aile grubunda 84 yeni mesaj var", "Yeni bildirim: “Atkını aldın mı?”", "Meyve tabağı odaya doğru geliyor"],
+      simge: [["klasor", "Albüm", ["Çocukluk fotoğrafları bulundu. Misafire gösteriliyor.", "Bıyıklı fotoğraf bulundu. Kime ait olduğu tartışılıyor.", "Bütün fotoğraflarda biri gözünü kapatmış."]], ["cop", "{eski} dertleri", ["Çöp kutusu boşaltıldı. Poşeti saklandı, lazım olur.", "“Atma, lazım olur” uyarısı çıktı.", "İçinden 2009'dan kalma şarj aleti çıktı."]], ["kupa", "Çay.exe", ["Bir bardak daha dolduruldu. Sorulmadı.", "Çay bitmeden sohbet kapatılamaz.", "İnce belli bardak bulundu, takım tamam değil."]], ["kalp", "Ailem", ["Bu dosya silinemez.", "Bağlantı güçlü, Wi-Fi zayıf.", "Bu klasöre herkesin erişimi var."]]] },
     okul: {
-      adim: ["Son teslim tarihleri erteleniyor", "Grup projesinde çalışan aranıyor... 1 kişi bulundu", "Kahve seviyesi dolduruluyor", "Pazartesi atlanıyor... atlanamadı", "Ctrl+S alışkanlığı güçlendiriliyor", "Açık kalan 57 sekme taşınıyor"],
-      uyari: [["“son_hali_gercekten_son_3” adlı dosya zaten var.", "Bir tane daha"], ["Bu program burada çalışmıyor ama {isim} kendi bilgisayarında çalıştığını söylüyor.", "Klasik"]],
+      adim: ["Son teslim tarihleri erteleniyor", "Grup projesinde çalışan aranıyor... 1 kişi bulundu", "Kahve seviyesi dolduruluyor", "Pazartesi atlanıyor... atlanamadı", "Ctrl+S alışkanlığı güçlendiriliyor", "Açık kalan 57 sekme taşınıyor", "Eksik noktalı virgül aranıyor... 214. satırda", "“Çalışıyorsa dokunma” kuralı uygulanıyor", "Ders notları aranıyor... arkadaşında bulundu", "Hata mesajı okunuyor... ilk kez", "Sunumun kapak sayfası hazırlanıyor... tamamı bu", "Yoklama listesi kontrol ediliyor", "Uzun mail “bilginize” diye kısaltılıyor", "Dün yazılan kod anlaşılmaya çalışılıyor"],
+      uyari: [["“son_hali_gercekten_son_3” adlı dosya zaten var.", "Bir tane daha"], ["Bu program burada çalışmıyor ama {isim} kendi bilgisayarında çalıştığını söylüyor.", "Klasik"], ["Yazıcı bulundu, kâğıt bulundu, yine de yazdırılamadı.", "Kapatıp aç"], ["Hata düzeltildi. Yerine 3 yeni hata geldi.", "Yarın bakarız"]],
       yenilik: ["İlk denemede çalışan kod desteği", "Saati gelince otomatik kapanma"],
       duzelen: ["Teslime 5 dakika kala başlama hatası giderildi", "Mikrofon kapalıyken konuşma sorunu çözüldü"],
       sorun: ["Hâlâ kaydetmeden kapatıyor", "Grup projesinde hâlâ kapağı yapıyor", "Hâlâ “bende çalışıyordu” diyor", "Masaüstünde 200 dosya var"],
-      balon: ["Yeni bildirim: teslim bugün 23:59", "Kahve seviyesi düşük, takviye önerilir"],
-      simge: [["klasor", "Yeni klasör (7)", "İçinde Yeni klasör (8) var."], ["cop", "Eski notlar", "Çöp kutusu boşaltıldı. Sınavda çıkacaktı."], ["kupa", "Kahve.exe", "Kahve.exe zaten çalışıyor."], ["disket", "Son hali", "Bu dosya son hali değil."]] }
+      balon: ["Yeni bildirim: teslim bugün 23:59", "Kahve seviyesi düşük, takviye önerilir", "Toplantı 5 dakikaya başlıyor, konusu belirsiz", "Grup projesi: herkes çevrimdışı"],
+      simge: [["klasor", "Yeni klasör (7)", ["İçinde Yeni klasör (8) var.", "Düzenli görünsün diye her şey buraya taşınmış.", "Boş. Ama adı var, o da bir başlangıç."]], ["cop", "Eski notlar", ["Çöp kutusu boşaltıldı. Sınavda çıkacaktı.", "2 dönemlik not, 1 sayfa.", "“Bunu sonra okurum” dosyaları silindi."]], ["kupa", "Kahve.exe", ["Kahve.exe zaten çalışıyor.", "Kahve bitti. Verim de bitti.", "Kahve bulundu, motivasyon aranıyor."]], ["disket", "Son hali", ["Bu dosya son hali değil.", "son_hali_2 bundan daha yeni.", "Kaydedilmedi. Şaka, kaydedildi."]]] }
   };
   function sec(liste, ad, ilk) { return Object.prototype.hasOwnProperty.call(liste, ad) ? ad : ilk; }
 
@@ -346,8 +360,16 @@
   [["yenilik", V.yenilik], ["duzelen", V.duzelen]].forEach(function (l) { l[1].forEach(function (s) { var e = document.createElement("li"); e.textContent = s; $(l[0]).appendChild(e); }); });
   V.simge.forEach(function (s) {
     var b = document.createElement("button"), y = document.createElement("span"); b.type = "button"; b.innerHTML = pikselResim(s[0]); y.textContent = doldur(s[1]); b.appendChild(y);
-    b.addEventListener("click", function () { balon(doldur(s[2])); }); $("simgeler").appendChild(b);
+    var n = 0; b.addEventListener("click", function () { bilgi(s, s[2][n++ % s[2].length]); }); $("simgeler").appendChild(b);
   });
+  function bilgi(s, yazi) {
+    $("bilgi").hidden = true; void $("bilgi").offsetWidth;    // başka simgeye geçince animasyon yeniden oynasın
+    $("bilgiAd").textContent = doldur(s[1]); $("bilgiResim").innerHTML = pikselResim(s[0]); $("bilgiYazi").textContent = doldur(yazi);
+    $("bilgi").hidden = false; $("bilgiTamam").focus({ preventScroll: true });
+  }
+  function bilgiKapat() { $("bilgi").hidden = true; }
+  $("bilgiTamam").addEventListener("click", bilgiKapat); $("bilgiX").addEventListener("click", bilgiKapat);
+  addEventListener("keydown", function (e) { if (e.key === "Escape") bilgiKapat(); });
   var balonSaat;
   function balon(s) { $("balon").textContent = s; $("balon").classList.add("acik"); clearTimeout(balonSaat); balonSaat = setTimeout(function () { $("balon").classList.remove("acik"); }, 3400); }
   document.querySelectorAll(".ad").forEach(function (e) { e.textContent = ISIM; });
@@ -357,28 +379,30 @@
   $("hazir").textContent = ISIM + " " + YIL + " sürümü kullanıma hazır.";
   $("imza").textContent = DILEK + (KIMDEN ? "\u00a0— " + KIMDEN : "");
 
-  // [hedef yüzde, süre ms, yazı] ya da { uyarı penceresi }
-  var ADIMLAR = [
-    [7, 1500, "Eski sürüm kontrol ediliyor"],
-    [19, 1500, V.adim[0]],
-    [33, 1700, V.adim[1]],
-    { yazi: doldur(V.uyari[0][0]), dugme: V.uyari[0][1] },
-    [48, 1700, V.adim[2], V.balon[0]],
-    [61, 1700, V.adim[3]],
-    [74, 1700, V.adim[4]],
-    { yazi: doldur(V.uyari[1][0]), dugme: V.uyari[1][1] },
-    [88, 1700, V.adim[5], V.balon[1]],
-    [99, 1300, "Son ayarlar yapılıyor"],
-    [99, 1900, "Burada hep biraz takılır, normal"],
-    [100, 900, "Tamamlandı"]
-  ];
+  // Havuzdan n tane, tekrarsız; bir önceki kurulumda çıkanlar en sona kalır
+  var cikan = {};
+  function cek(havuz, n) {
+    var h = havuz.map(function (v) { var k = String(v); return { v: v, s: (cikan[k] || 0) + Math.random() }; }).sort(function (a, b) { return a.s - b.s; }).slice(0, n);
+    return h.map(function (o) { cikan[String(o.v)] = (cikan[String(o.v)] || 0) + 1; return o.v; });
+  }
+  // [hedef yüzde, süre ms, yazı, bildirim] ya da { uyarı penceresi }
+  var ADIMLAR = [];
+  function senaryo() {
+    var a = cek(V.adim, 7), o = cek(ORTAK_ADIM, 2), u = cek(V.uyari, 2), b = cek(V.balon, 2);
+    function uy(k) { return { yazi: doldur(k[0]), dugme: k[1] }; }
+    ADIMLAR = [
+      [5, 1200, "Eski sürüm kontrol ediliyor"], [14, 1500, a[0]], [23, 1500, o[0]], [33, 1500, a[1]], uy(u[0]),
+      [42, 1600, a[2], doldur(b[0])], [51, 1500, a[3]], [60, 1500, o[1]], [70, 1500, a[4]], uy(u[1]),
+      [80, 1600, a[5], doldur(b[1])], [90, 1500, a[6]], [99, 1100, "Son ayarlar yapılıyor"], [99, 1900, cek(SON_ADIM, 1)[0]], [100, 800, "Tamamlandı"]
+    ];
+  }
   var yuzde = 0;
   function yaz(y) { yuzde = y; $("dolu").style.width = y + "%"; $("yuzde").textContent = "%" + Math.round(y); }
   function adim(i) {
     if (i >= ADIMLAR.length) { $("ilerleme").hidden = true; $("notlar").hidden = false; pencereAdi("Sürüm Notları"); return; }
     var a = ADIMLAR[i];
     if (a.yazi) {
-      $("uyariYazi").textContent = a.yazi; $("tamam").textContent = a.dugme; $("uyari").hidden = false;
+      $("uyariYazi").textContent = a.yazi; $("tamam").textContent = a.dugme; $("uyari").hidden = false; bilgiKapat();
       $("tamam").focus({ preventScroll: true });
       $("tamam").onclick = function () { $("uyari").hidden = true; adim(i + 1); };
       return;
@@ -393,7 +417,7 @@
   function baslat() {
     $("son").hidden = true; $("notlar").hidden = true; $("ilerleme").hidden = false; $("kurulum").hidden = false;
     pencereAdi("Kurulumu"); $("saat").textContent = "23:59"; document.body.classList.remove("bitti");
-    fisekAcik = false; yaz(0); adim(0);
+    fisekAcik = false; bilgiKapat(); senaryo(); yaz(0); adim(0);
   }
 
   // ---- piksel manzara: ışık zinciri, kar, ev, çamlar, kardan adam ----
@@ -464,7 +488,7 @@
     if (fisekAcik || kivilcim.length) requestAnimationFrame(ciz); else donuyor = false;
   }
   $("bitir").addEventListener("click", function () {
-    $("kurulum").hidden = true; $("son").hidden = false; $("saat").textContent = "00:00"; document.body.classList.add("bitti"); $("balon").classList.remove("acik");
+    bilgiKapat(); $("kurulum").hidden = true; $("son").hidden = false; $("saat").textContent = "00:00"; document.body.classList.add("bitti"); $("balon").classList.remove("acik");
     fisekAcik = true; sayac = 0; fisek(); fisek();
     if (!donuyor) { donuyor = true; son = 0; requestAnimationFrame(ciz); }
   });
