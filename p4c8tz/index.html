@@ -9,40 +9,59 @@
   Yeni yıl güncellemesi. erdemlikod
   Eski usul kurulum penceresi kişiyi yeni yıl sürümüne "günceller", sonunda sürüm notları ve havai fişek.
   Yıl kendiliğinden hesaplanır (temmuzdan sonra bir sonraki yıl).
-  Kişiye özel link:  index.html?isim=Elif&sorun=Hâlâ%20geç%20cevap%20yazıyor&kimden=Mert
+  Gönderen kime attığını (tur), rengi (tema), huyu (sorun) ve son mesajı (dilek) seçer.
+  Kişiye özel link:  index.html?isim=Elif&tur=sevgili&tema=visne&sorun=...&dilek=...&kimden=Mert
   Sadece animasyon: hiçbir şey kurmaz, hiçbir veri okumaz, göndermez.
 -->
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d35b4; color: #111;
+  :root { --zemin: #1d35b4; --koyu: #0c1a66; --parlak: #ffe14d; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--zemin); color: #111;
     font: 16px/1.4 Tahoma, Verdana, "DejaVu Sans", sans-serif; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .orta { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+    padding: max(14px, env(safe-area-inset-top)) 14px calc(58px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .orta > * { pointer-events: auto; }
   .pencere { width: 100%; max-width: 420px; max-height: 100%; display: flex; flex-direction: column; background: #cfcfcf; padding: 3px;
-    border: 2px solid; border-color: #fff #3b3b3b #3b3b3b #fff; box-shadow: 8px 8px 0 rgba(5, 12, 60, .45); }
-  .baslik { background: #0c1a66; color: #fff; font-weight: 700; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+    border: 2px solid; border-color: #fff #3b3b3b #3b3b3b #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .35); }
+  .baslik { background: var(--koyu); color: #fff; font-weight: 700; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
   .govde { padding: 18px 16px 16px; overflow-y: auto; }
   .surum { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .surum div { flex: 1; min-width: 0; text-align: center; padding: 12px 6px; background: #fff; border: 2px solid; border-color: #6b6b6b #fff #fff #6b6b6b; overflow-wrap: anywhere; line-height: 1.2; }
   .surum b { display: block; font-size: 30px; line-height: 1.15; }
-  .surum .eski { color: #777; } .surum .yeni { color: #1d35b4; }
+  .surum .eski { color: #777; } .surum .yeni { color: var(--koyu); }
   #cubuk { height: 30px; padding: 3px; background: #fff; border: 2px solid; border-color: #6b6b6b #fff #fff #6b6b6b; }
-  #dolu { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #1d35b4 0 12px, transparent 12px 15px); }
+  #dolu { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--zemin) 0 12px, transparent 12px 15px); }
   #yuzde { font-weight: 700; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
   #durum { margin: 0; min-height: 2.8em; }
   button { display: block; margin-left: auto; min-width: 120px; min-height: 46px; padding: 8px 20px; font: inherit; font-weight: 700; color: #111; background: #cfcfcf;
     border: 2px solid; border-color: #fff #3b3b3b #3b3b3b #fff; cursor: pointer; touch-action: manipulation; }
   button:active { border-color: #3b3b3b #fff #fff #3b3b3b; padding: 9px 19px 7px 21px; }
   button:focus-visible { outline: 2px dotted #111; outline-offset: -7px; }
-  #uyari { background: rgba(5, 12, 60, .35); z-index: 5; }
+  /* masaüstü */
+  #manzara { image-rendering: pixelated; }
+  #c { z-index: 2; }
+  #simgeler { position: fixed; top: calc(46px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: space-evenly; max-width: 560px; }
+  #simgeler button { flex: 1; max-width: 96px; min-width: 0; min-height: 0; margin: 0; padding: 4px 2px; border: 0; background: none; color: #fff; font-size: 13px; font-weight: 400; line-height: 1.2; text-shadow: 1px 1px 0 var(--koyu); }
+  #simgeler svg { display: block; width: 44px; height: 44px; margin: 0 auto 5px; }
+  #simgeler button:active { transform: translateY(1px); }
+  #simgeler button:focus-visible { outline-color: #fff; outline-offset: 0; }
+  #cubukAlt { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; align-items: center; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: #cfcfcf; border-top: 2px solid #fff; z-index: 4; }
+  #cubukAlt div { height: 34px; display: flex; align-items: center; padding: 0 10px; border: 2px solid; border-color: #6b6b6b #fff #fff #6b6b6b; font-size: 14px; white-space: nowrap; }
+  #gorev { flex: 0 1 260px; min-width: 0; font-weight: 700; background: #e2e2e2; } #gorev span { overflow: hidden; text-overflow: ellipsis; }
+  #saat { margin-left: auto; font-variant-numeric: tabular-nums; }
+  #balon { position: fixed; right: 10px; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 270px; padding: 10px 14px; background: #fffbd6; border: 2px solid #3b3b3b; font-size: 15px; z-index: 6;
+    opacity: 0; translate: 0 12px; transition: opacity .25s, translate .25s; pointer-events: none; }
+  #balon.acik { opacity: 1; translate: 0 0; }
+  @media (max-height: 640px) { .bitti #simgeler, #simgeler span { display: none; } }
+  #uyari { pointer-events: auto; background: rgba(0, 0, 0, .35); z-index: 5; }
   #uyari .pencere { max-width: 330px; }
   #uyari p { margin: 0 0 18px; }
-  .notlar h2 { font-size: 16px; margin: 0 0 4px; color: #1d35b4; }
+  .notlar h2 { font-size: 16px; margin: 0 0 4px; color: var(--koyu); }
   .notlar ul { margin: 0 0 14px; padding-left: 20px; } .notlar li { margin-bottom: 3px; overflow-wrap: anywhere; }
   #son { flex-direction: column; text-align: center; color: #fff; z-index: 3; }
-  #son h1 { margin: 0; font-size: clamp(40px, 13vw, 84px); line-height: 1.05; color: #ffe14d; text-shadow: 4px 4px 0 #0c1a66; overflow-wrap: anywhere; max-width: 100%; }
-  #son p { margin: 18px 0 0; font-size: 18px; text-shadow: 2px 2px 0 #0c1a66; }
+  #son h1 { margin: 0; font-size: clamp(40px, 13vw, 84px); line-height: 1.05; color: var(--parlak); text-shadow: 4px 4px 0 var(--koyu); overflow-wrap: anywhere; max-width: 100%; }
+  #son p { margin: 18px 0 0; font-size: 18px; text-shadow: 2px 2px 0 var(--koyu); }
   #son button { margin: 34px auto 0; }
   [hidden] { display: none !important; }
   /* mobil öncelikli ortak ayarlar */
@@ -52,7 +71,9 @@
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="manzara" aria-hidden="true"></canvas>
+<div id="simgeler"></div>
+<canvas id="c" aria-hidden="true"></canvas>
 <div class="orta" id="kurulum">
   <div class="pencere">
     <div class="baslik" id="baslik"></div>
@@ -64,9 +85,9 @@
     </div>
     <div class="govde notlar" id="notlar" hidden>
       <h2>Yenilikler</h2>
-      <ul><li>Daha çok tatil, daha az alarm</li><li>Kötü günlerde otomatik arkadaş desteği</li></ul>
+      <ul id="yenilik"></ul>
       <h2>Düzeltilen hatalar</h2>
-      <ul><li>Gece 3'te eski mesajları okuma hatası giderildi</li><li>“Her şeyi kafaya takma” döngüsü durduruldu</li></ul>
+      <ul id="duzelen"></ul>
       <h2>Bilinen sorunlar</h2>
       <ul><li id="sorun"></li></ul>
       <button id="bitir">Bitir</button>
@@ -85,6 +106,8 @@
   <p id="imza"></p>
   <button id="tekrar">Yeniden kur</button>
 </div>
+<div id="cubukAlt"><div id="gorev"><span></span></div><div id="saat">23:59</div></div>
+<div id="balon" role="status"></div>
 <script>
 (function () {
   "use strict";
@@ -127,33 +150,71 @@
       "#giris .ilk{margin-top:20px}#giris a.wa{background:#25D366}" +
       "#giris .ikinci,#giris a.ikinci{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.4);font-weight:600;font-size:15px;padding:12px}" +
       "#giris .sira{display:flex;gap:10px}#giris .sira>*{flex:1}" +
+      "#giris .canli{position:sticky;top:0;z-index:2;height:184px;margin:-14px -8px 18px;padding:8px;border-radius:14px;overflow:hidden;text-align:left;color:#111;font:12px/1.35 Tahoma,Verdana,sans-serif;box-shadow:0 0 0 6px " + o.kart + "}" +
+      "#giris .ms{display:flex;justify-content:space-evenly;margin-bottom:6px}#giris .ms svg{width:22px;height:22px;display:block}" +
+      "#giris .mp{width:88%;margin:0 auto;background:#cfcfcf;border:2px solid;border-color:#fff #3b3b3b #3b3b3b #fff}#giris .mb{color:#fff;font-weight:700;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      "#giris .mi{padding:5px 8px 6px}#giris .mi div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#giris .mk{font-weight:700}" +
+      "#giris .mz{margin-top:7px;text-align:center;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      "#giris fieldset{border:0;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:1fr 1fr}#giris legend{text-align:left;font-size:13px;opacity:.8;padding:0;margin-bottom:6px}" +
+      "#giris fieldset label{margin:0;opacity:1;position:relative;cursor:pointer}#giris fieldset input{position:absolute;opacity:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer}" +
+      "#giris fieldset span{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;border:1px solid rgba(127,127,127,.45);font-size:15px;font-weight:600}" +
+      "#giris .secim input:checked+span{background:" + o.vurgu + ";border-color:" + o.vurgu + ";color:#fff}#giris fieldset input:focus-visible+span{outline:3px solid " + o.vurgu + ";outline-offset:2px}" +
+      "#giris .renk{grid-template-columns:repeat(5,1fr)}#giris .renk input:checked+span{box-shadow:0 0 0 3px " + o.kart + ",0 0 0 6px " + o.vurgu + "}#giris .renk input:checked+span::after{content:'\\2713';font-size:20px}" +
+      "#giris .oneri{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#giris .oneri button{width:auto;margin:0;padding:9px 12px;min-height:40px;font-size:14px;font-weight:500;text-align:left;border-radius:20px;background:transparent;color:inherit;border:1px solid rgba(127,127,127,.45)}#giris .oneri button[aria-pressed=true]{border:2px solid " + o.vurgu + ";padding:8px 11px;color:" + o.vurgu + ";font-weight:600}" +
       "#giris small{display:block;margin-top:14px;opacity:.6;font-size:12px;line-height:1.4}";
     document.head.appendChild(st);
     var kap = document.createElement("div"); kap.id = "giris";
     function el(tag, sinif, yazi) { var e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
 
+    var son = null;                                         // Düzenle'ye basınca seçimler kaybolmasın
     function formGoster() {
       kap.innerHTML = "";
-      var f = el("form", "kart"); f.autocomplete = "off";
+      var f = el("form", "kart"), tazele = []; f.autocomplete = "off";
+      var on = el("div", "canli"); on.setAttribute("aria-hidden", "true"); f.appendChild(on);
       f.appendChild(el("h1", "", o.baslik)); f.appendChild(el("p", "", o.alt));
-      var girdiler = [];
-      o.alanlar.forEach(function (a, i) {
+      function topla() { var p = new URLSearchParams(); new FormData(f).forEach(function (v, k) { v = String(v).trim().replace(/\s+/g, " "); if (v) p.set(k, v); }); return p; }
+      o.alanlar.forEach(function (a) {
+        var eski = son && son.get(a.ad) || "";
+        if (a.secenekler) {
+          var fs = el("fieldset", a.renkler ? "renk" : "secim"); fs.appendChild(el("legend", "", a.etiket));
+          a.secenekler.forEach(function (s, n) {
+            var l = el("label"), g = document.createElement("input"), y = el("span", "", a.renkler ? "" : s[1]);
+            g.type = "radio"; g.name = a.ad; g.value = s[0]; g.checked = eski ? eski === s[0] : !n;
+            if (a.renkler) { g.setAttribute("aria-label", s[1]); l.title = s[1]; y.style.background = a.renkler[s[0]][0]; y.style.color = a.renkler[s[0]][2]; }
+            l.appendChild(g); l.appendChild(y); fs.appendChild(l);
+          });
+          f.appendChild(fs); return;
+        }
         var l = el("label", "", a.etiket), g = document.createElement("input");
-        g.name = a.ad; g.placeholder = a.ph || ""; g.maxLength = a.max || 20; g.required = !!a.zorunlu;
-        l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g); girdiler.push(g);
+        g.name = a.ad; g.placeholder = a.ph || ""; g.maxLength = a.max || 20; g.required = !!a.zorunlu; g.value = eski;
+        l.htmlFor = g.id = "g_" + a.ad; f.appendChild(l); f.appendChild(g);
+        if (a.oneriler) {
+          var kutu = el("div", "oneri"), onceki = "";
+          f.appendChild(kutu);
+          tazele.push(function (p) {
+            var liste = a.oneriler(p), imza = liste.join("|");
+            if (imza !== onceki) {
+              if (onceki && onceki.split("|").indexOf(g.value) >= 0) g.value = "";   // başka gruba ait hazır cümle kalmasın
+              onceki = imza; kutu.textContent = ""; g.placeholder = liste[0];
+              liste.forEach(function (s) { var b = el("button", "", s); b.type = "button"; b.addEventListener("click", function () { g.value = s; yenile(); }); kutu.appendChild(b); });
+            }
+            [].forEach.call(kutu.children, function (b) { b.setAttribute("aria-pressed", b.textContent === (g.value.trim() || liste[0])); });
+          });
+        }
       });
+      function yenile() { tazele.forEach(function (t) { t(topla()); }); o.canli(on, topla()); }
+      f.addEventListener("input", yenile);
       var b = el("button", "ilk", o.dugme); b.type = "submit"; f.appendChild(b);
       f.appendChild(el("small", "", "Link bir sonraki adımda hazır olacak. Sen göndereceksin, o açınca direkt başlayacak."));
       f.addEventListener("submit", function (e) {
         e.preventDefault();
-        var yeni = new URLSearchParams();
-        girdiler.forEach(function (g) { var v = g.value.trim().replace(/\s+/g, " "); if (v) yeni.set(g.name, v); });
+        var yeni = topla();
         if (!yeni.get("isim")) return;
+        son = yeni;
         document.activeElement && document.activeElement.blur && document.activeElement.blur();
         linkGoster(yeni.get("isim"), location.origin + location.pathname + "?d=" + kodla(paket(yeni)));
       });
-      kap.appendChild(f);
-      setTimeout(function () { if (matchMedia("(pointer:fine)").matches) girdiler[0].focus(); }, 50);
+      kap.appendChild(f); yenile(); kap.scrollTop = 0;
     }
 
     function linkGoster(isim, link) {
@@ -182,7 +243,7 @@
       k.appendChild(kp);
       var sira = el("div", "sira");
       var on = el("a", "b ikinci", "Önizle 👀"); on.href = link; on.target = "_blank"; on.rel = "noopener";
-      var bs = el("button", "ikinci", "Başka isim"); bs.addEventListener("click", formGoster);
+      var bs = el("button", "ikinci", "Düzenle"); bs.addEventListener("click", formGoster);
       sira.appendChild(on); sira.appendChild(bs); k.appendChild(sira);
       if (o.not) k.appendChild(el("small", "", o.not));
       kap.appendChild(k);
@@ -193,33 +254,120 @@
     return true;
   }
 
+  var bugun = new Date(), YIL = bugun.getFullYear() + (bugun.getMonth() >= 6 ? 1 : 0);
+  // zemin, koyu, parlak
+  var TEMALAR = { mavi: ["#1d35b4", "#0c1a66", "#ffe14d"], orman: ["#0f5a47", "#06352a", "#ffd166"], visne: ["#8c1d3f", "#4d0b20", "#ffd9a0"],
+    gece: ["#33265c", "#150d2e", "#7df0c0"], seker: ["#cf5585", "#7a1f48", "#fff3b8"] };
+  // adim: 6 yazı, uyari: 2 pencere [yazı, düğme], balon: 2 bildirim, simge: [resim, ad, dokununca çıkan]
+  var TURLER = {
+    kanka: {
+      adim: ["Ertelenen alarmlar temizleniyor", "“Yarın başlarım” dosyaları taşınıyor", "Kahkaha sesi yükseltiliyor", "Uyku düzeni aranıyor... bulunamadı", "Şarj tasarrufu kapatılıyor, gezmeler açılıyor", "Güzel anılar yedekleniyor"],
+      uyari: [["43 yarım kalmış plan hâlâ açık. Kapatılmadan yeni sürüme taşınacak.", "Taşı gitsin"], ["“5 dakikaya oradayım” özelliği kaldırılamadı. Şu anda kullanan kişi: {isim}", "Alıştık artık"]],
+      yenilik: ["Daha çok tatil, daha az alarm", "Kötü günlerde otomatik arkadaş desteği"],
+      duzelen: ["Gece 3'te eski mesajları okuma hatası giderildi", "“Her şeyi kafaya takma” döngüsü durduruldu"],
+      sorun: ["Hâlâ geç cevap yazıyor", "Hesabı hep ben ödüyorum", "“Yoldayım” derken evde", "Sesli mesajı 4 dakika sürüyor"],
+      balon: ["Yeni bildirim: “Neredesin?” (12 kez)", "Kahve seviyesi düşük, takviye önerilir"],
+      simge: [["klasor", "Anılarımız", "Bu klasör dolu. Çoğu gülmekten bulanık çıkmış."], ["cop", "{eski} dertleri", "Çöp kutusu boşaltıldı. Geri yüklenemez."], ["kupa", "Kahve.exe", "Kahve.exe zaten çalışıyor."], ["kalp", "Kanka.ini", "Ayar bulundu: ömür_boyu = evet"]] },
+    sevgili: {
+      adim: ["“Önce sen kapat” süresi uzatılıyor", "Ortak fotoğraflar yedekleniyor", "Trip süresi 3 saatten 5 dakikaya indiriliyor", "“Fark etmez” cevabı çözülüyor... çözülemedi", "Sarılma kotası kaldırılıyor", "Birlikte gidilecek yerler listeleniyor"],
+      uyari: [["Depolama neredeyse dolu: 2.365 ortak anı. Silinecek bir şey bulunamadı.", "Hepsi kalsın"], ["“Ne yesek?” sorusu 40 dakikadır yanıt vermiyor.", "Pizza"]],
+      yenilik: ["Sarılmalar artık sınırsız", "Film seçme süresi 2 saatten 10 dakikaya indi"],
+      duzelen: ["“Bir şeyim yok” derken bir şeyi olması giderildi", "Yorganı tek başına çekme hatası düzeltildi"],
+      sorun: ["Hâlâ üşüyüp hırka almıyor", "“Aç değilim” deyip patatesimi yiyor", "Dizinin yarısında uyuyor", "Hâlâ “fark etmez” diyor"],
+      balon: ["Yeni bildirim: seni düşünen 1 kişi var", "Kalp atışı normalin üstünde"],
+      simge: [["klasor", "Biz", "2.365 öğe. En sevdiğim klasör."], ["cop", "Eski tripler", "Çöp kutusu boşaltıldı. Konusu bir daha açılmayacak."], ["kupa", "İki kahve", "Biri şekersiz, biri senin."], ["kalp", "Kalp.exe", "Bu program senin için çalışıyor."]] },
+    aile: {
+      adim: ["Boş odadaki ışıklar kapatılıyor", "Kayıp terlik teki aranıyor", "Çay demleniyor", "Kumanda aranıyor... koltuğun arasında", "Aile grubuna günaydın görseli yükleniyor", "Saklama kapları kapaklarıyla eşleştiriliyor"],
+      uyari: [["“Üstüne bir şey al” uyarısı kapatılamıyor. Bu özellik kalıcıdır.", "Aldım aldım"], ["Dondurma kutusu açıldı ama içinden sarma çıktı.", "Şaşırmadım"]],
+      yenilik: ["Sofrada herkese bir tabak daha", "Daha sık bir araya gelme desteği"],
+      duzelen: ["“Ben demiştim” sıklığı yarıya indirildi", "Kapıda vedalaşma 45 dakikadan 40'a düşürüldü"],
+      sorun: ["Görüntülü aramada hâlâ sadece alnı görünüyor", "Telefonda hâlâ bağırarak konuşuyor", "“Tokum” deyince hâlâ tabak dolduruyor", "Klimayı hâlâ gizlice kapatıyor"],
+      balon: ["Yeni bildirim: “Yemek hazır!” (5. çağrı)", "Aile grubunda 84 yeni mesaj var"],
+      simge: [["klasor", "Albüm", "Çocukluk fotoğrafları bulundu. Misafire gösteriliyor."], ["cop", "{eski} dertleri", "Çöp kutusu boşaltıldı. Poşeti saklandı, lazım olur."], ["kupa", "Çay.exe", "Bir bardak daha dolduruldu. Sorulmadı."], ["kalp", "Ailem", "Bu dosya silinemez."]] },
+    okul: {
+      adim: ["Son teslim tarihleri erteleniyor", "Grup projesinde çalışan aranıyor... 1 kişi bulundu", "Kahve seviyesi dolduruluyor", "Pazartesi atlanıyor... atlanamadı", "Ctrl+S alışkanlığı güçlendiriliyor", "Açık kalan 57 sekme taşınıyor"],
+      uyari: [["“son_hali_gercekten_son_3” adlı dosya zaten var.", "Bir tane daha"], ["Bu program burada çalışmıyor ama {isim} kendi bilgisayarında çalıştığını söylüyor.", "Klasik"]],
+      yenilik: ["İlk denemede çalışan kod desteği", "Saati gelince otomatik kapanma"],
+      duzelen: ["Teslime 5 dakika kala başlama hatası giderildi", "Mikrofon kapalıyken konuşma sorunu çözüldü"],
+      sorun: ["Hâlâ kaydetmeden kapatıyor", "Grup projesinde hâlâ kapağı yapıyor", "Hâlâ “bende çalışıyordu” diyor", "Masaüstünde 200 dosya var"],
+      balon: ["Yeni bildirim: teslim bugün 23:59", "Kahve seviyesi düşük, takviye önerilir"],
+      simge: [["klasor", "Yeni klasör (7)", "İçinde Yeni klasör (8) var."], ["cop", "Eski notlar", "Çöp kutusu boşaltıldı. Sınavda çıkacaktı."], ["kupa", "Kahve.exe", "Kahve.exe zaten çalışıyor."], ["disket", "Son hali", "Bu dosya son hali değil."]] }
+  };
+  function sec(liste, ad, ilk) { return Object.prototype.hasOwnProperty.call(liste, ad) ? ad : ilk; }
+
+  // 12x12 piksel simgeler
+  var PALET = { k: "#1a1a2a", s: "#ffd54a", o: "#e0a51e", b: "#ffffff", g: "#b9bfca", d: "#7c8494", r: "#ff4d6d", a: "#ff9db0", m: "#4f7cff", c: "#8a5a3a" };
+  var RESIM = {
+    klasor: "............/.kkkk......./ksssskkkkkk./kssssssssssk/koooooooooook/kssssssssssk/kssssssssssk/kssssssssssk/kssssssssssk/kssssssssssk/.kkkkkkkkkk./............",
+    cop: "....kkkk..../.kkkkkkkkkk./kggggggggggk/.kkkkkkkkkk./.kbgdgdgdgk./.kbgdgdgdgk./.kbgdgdgdgk./.kbgdgdgdgk./.kbgdgdgdgk./.kbgdgdgdgk./.kbggggggdk./..kkkkkkkk..",
+    kupa: "...g..g...../....g..g..../...g..g...../.kkkkkkkk.../.kccccccckk./.kbbbbbbbk.k/.kbbrbrbbk.k/.kbbrrrbbkk./.kbbbrbbbk.../.kbbbbbbgk.../..kbbbbgk..../...kkkkk....",
+    kalp: "............/..kkk..kkk../.krrrkkrrrk./krarrrrrrrrk/krarrrrrrrrk/krrrrrrrrrrk/.krrrrrrrrk./..krrrrrrk../...krrrrk.../....krrk..../.....kk...../............",
+    disket: "kkkkkkkkkkk./kmkggggdkmmk/kmkggggdkmmk/kmkggggdkmmk/kmmkkkkkmmmk/kmmmmmmmmmmk/kmkkkkkkkkmk/kmkbbbbbbkmk/kmkbggggbkmk/kmkbbbbbbkmk/kmkbggggbkmk/kkkkkkkkkkkk"
+  };
+  function pikselResim(ad) {
+    var o = "";
+    RESIM[ad].split("/").forEach(function (sat, y) { sat.slice(0, 12).split("").forEach(function (h, xx) { if (PALET[h]) o += '<rect x="' + xx + '" y="' + y + '" width="1.02" height="1.02" fill="' + PALET[h] + '"/>'; }); });
+    return '<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">' + o + "</svg>";
+  }
+
+  // gönderen ekranındaki küçük canlı önizleme
+  function onizleme(kap, p) {
+    var t = TEMALAR[sec(TEMALAR, p.get("tema"), "mavi")], v = TURLER[sec(TURLER, p.get("tur"), "kanka")], ad = p.get("isim") || "Elif";
+    function d(sinif, yazi) { var e = document.createElement("div"); e.className = sinif; if (yazi) e.textContent = yazi; return e; }
+    kap.textContent = ""; kap.style.background = t[0];
+    var sim = d("ms"); v.simge.forEach(function (s) { var e = d(""); e.innerHTML = pikselResim(s[0]); sim.appendChild(e); }); kap.appendChild(sim);
+    var pen = d("mp"), bas = d("mb", ad + " " + YIL + " Sürüm Notları"); bas.style.background = t[1]; pen.appendChild(bas);
+    var ic = d("mi"); ic.appendChild(d("mk", "Yenilikler")); ic.appendChild(d("", "• " + v.yenilik[0])); ic.appendChild(d("mk", "Bilinen sorunlar")); ic.appendChild(d("", "• " + (p.get("sorun") || v.sorun[0])));
+    pen.appendChild(ic); kap.appendChild(pen);
+    var son = d("mz", p.get("dilek") || "İyi ki varsın"); son.style.color = t[2]; kap.appendChild(son);
+  }
+
   var q = linkVerisi();
-  if (girisEkrani(q, {"bg": "#1d35b4", "kart": "#ececec", "renk": "#14183a", "vurgu": "#1d35b4", "baslik": "Kimi güncelliyoruz? 💾", "alt": "Ekranda yeni yıl sürümü kurulacak, sonunda sürüm notları çıkacak.", "alanlar": [{"ad": "isim", "etiket": "Onun adı", "ph": "Elif", "zorunlu": true, "max": 16}, {"ad": "sorun", "etiket": "Bir türlü düzelmeyen huyu (isteğe bağlı)", "ph": "Hâlâ geç cevap yazıyor", "max": 50}, {"ad": "kimden", "etiket": "Senin adın (isteğe bağlı)", "ph": "Mert"}], "dugme": "Linki oluştur 💾", "paylas": "Yeni sürümün çıkmış 💾"})) return;
+  if (girisEkrani(q, { bg: "#1d35b4", kart: "#ececec", renk: "#14183a", vurgu: "#1d35b4", baslik: "Kimi güncelliyoruz? 💾", alt: "Seçtikçe yukarıdaki ekran değişir.",
+    canli: onizleme,
+    alanlar: [
+      { ad: "isim", etiket: "Onun adı", ph: "Elif", zorunlu: true, max: 16 },
+      { ad: "tur", etiket: "O senin neyin?", secenekler: [["kanka", "Kankam"], ["sevgili", "Sevgilim"], ["aile", "Ailem"], ["okul", "Okul / iş"]] },
+      { ad: "tema", etiket: "Ekran rengi", renkler: TEMALAR, secenekler: [["mavi", "Klasik mavi"], ["orman", "Çam yeşili"], ["visne", "Vişne"], ["gece", "Gece moru"], ["seker", "Şeker pembesi"]] },
+      { ad: "sorun", etiket: "Bir türlü düzelmeyen huyu", max: 50, oneriler: function (p) { return TURLER[sec(TURLER, p.get("tur"), "kanka")].sorun; } },
+      { ad: "dilek", etiket: "Son ekrandaki mesajın (isteğe bağlı)", ph: "İyi ki varsın", max: 60 },
+      { ad: "kimden", etiket: "Senin adın (isteğe bağlı)", ph: "Mert" }],
+    dugme: "Linki oluştur 💾", paylas: "Yeni sürümün çıkmış 💾" })) return;
   function temiz(s, yedek, n) { s = (s || "").replace(/\s+/g, " ").trim().slice(0, n || 20); return s || yedek; }
   var ISIM = temiz(q.get("isim"), "Sen", 16), KIMDEN = temiz(q.get("kimden"), "");
-  var SORUN = temiz(q.get("sorun"), "Hâlâ geç cevap yazıyor", 50);
-  var bugun = new Date(), YIL = bugun.getFullYear() + (bugun.getMonth() >= 6 ? 1 : 0);
+  var V = TURLER[sec(TURLER, q.get("tur"), "kanka")], TEMA = TEMALAR[sec(TEMALAR, q.get("tema"), "mavi")];
+  var SORUN = temiz(q.get("sorun"), V.sorun[0], 50), DILEK = temiz(q.get("dilek"), "İyi ki varsın", 60);
+  function doldur(s) { return s.replace("{isim}", ISIM).replace("{eski}", YIL - 1); }
   function $(id) { return document.getElementById(id); }
 
-  $("baslik").textContent = ISIM + " " + YIL + " Kurulumu";
+  ["--zemin", "--koyu", "--parlak"].forEach(function (k, i) { document.documentElement.style.setProperty(k, TEMA[i]); });
+  document.querySelector('meta[name="theme-color"]').content = TEMA[0];
+  function pencereAdi(s) { $("baslik").textContent = ISIM + " " + YIL + " " + s; $("gorev").firstChild.textContent = ISIM + " " + YIL; }
+  [["yenilik", V.yenilik], ["duzelen", V.duzelen]].forEach(function (l) { l[1].forEach(function (s) { var e = document.createElement("li"); e.textContent = s; $(l[0]).appendChild(e); }); });
+  V.simge.forEach(function (s) {
+    var b = document.createElement("button"), y = document.createElement("span"); b.type = "button"; b.innerHTML = pikselResim(s[0]); y.textContent = doldur(s[1]); b.appendChild(y);
+    b.addEventListener("click", function () { balon(doldur(s[2])); }); $("simgeler").appendChild(b);
+  });
+  var balonSaat;
+  function balon(s) { $("balon").textContent = s; $("balon").classList.add("acik"); clearTimeout(balonSaat); balonSaat = setTimeout(function () { $("balon").classList.remove("acik"); }, 3400); }
   document.querySelectorAll(".ad").forEach(function (e) { e.textContent = ISIM; });
   $("eskiYil").textContent = YIL - 1; $("yeniYil").textContent = YIL;
   $("sorun").textContent = SORUN;
   $("kutlama").textContent = "Mutlu yıllar, " + ISIM + "!";
   $("hazir").textContent = ISIM + " " + YIL + " sürümü kullanıma hazır.";
-  $("imza").textContent = KIMDEN ? "Geliştirici notu: iyi ki varsın. " + KIMDEN : "";
+  $("imza").textContent = DILEK + (KIMDEN ? "\u00a0— " + KIMDEN : "");
 
   // [hedef yüzde, süre ms, yazı] ya da { uyarı penceresi }
   var ADIMLAR = [
     [7, 1500, "Eski sürüm kontrol ediliyor"],
-    [19, 1500, "Ertelenen alarmlar temizleniyor"],
-    [33, 1700, "“Yarın başlarım” dosyaları taşınıyor"],
-    { yazi: "43 yarım kalmış plan hâlâ açık. Kapatılmadan yeni sürüme taşınacak.", dugme: "Taşı gitsin" },
-    [48, 1500, "Kahkaha sesi yükseltiliyor"],
-    [61, 1600, "Uyku düzeni aranıyor... bulunamadı"],
-    [74, 1600, "Şarj tasarrufu kapatılıyor, gezmeler açılıyor"],
-    { yazi: "“5 dakikaya oradayım” özelliği kaldırılamadı. Şu anda kullanan kişi: " + ISIM, dugme: "Alıştık artık" },
-    [88, 1600, "Güzel anılar yedekleniyor"],
+    [19, 1500, V.adim[0]],
+    [33, 1700, V.adim[1]],
+    { yazi: doldur(V.uyari[0][0]), dugme: V.uyari[0][1] },
+    [48, 1700, V.adim[2], V.balon[0]],
+    [61, 1700, V.adim[3]],
+    [74, 1700, V.adim[4]],
+    { yazi: doldur(V.uyari[1][0]), dugme: V.uyari[1][1] },
+    [88, 1700, V.adim[5], V.balon[1]],
     [99, 1300, "Son ayarlar yapılıyor"],
     [99, 1900, "Burada hep biraz takılır, normal"],
     [100, 900, "Tamamlandı"]
@@ -227,7 +375,7 @@
   var yuzde = 0;
   function yaz(y) { yuzde = y; $("dolu").style.width = y + "%"; $("yuzde").textContent = "%" + Math.round(y); }
   function adim(i) {
-    if (i >= ADIMLAR.length) { $("ilerleme").hidden = true; $("notlar").hidden = false; $("baslik").textContent = ISIM + " " + YIL + " Sürüm Notları"; return; }
+    if (i >= ADIMLAR.length) { $("ilerleme").hidden = true; $("notlar").hidden = false; pencereAdi("Sürüm Notları"); return; }
     var a = ADIMLAR[i];
     if (a.yazi) {
       $("uyariYazi").textContent = a.yazi; $("tamam").textContent = a.dugme; $("uyari").hidden = false;
@@ -235,7 +383,7 @@
       $("tamam").onclick = function () { $("uyari").hidden = true; adim(i + 1); };
       return;
     }
-    $("durum").textContent = a[2];
+    $("durum").textContent = a[2]; if (a[3]) balon(a[3]);
     var bas = yuzde, t0 = Date.now(), saat = setInterval(function () {
       var o = Math.min(1, (Date.now() - t0) / a[1]);
       yaz(bas + (a[0] - bas) * Math.min(1, Math.ceil(o * 1.3 * 5) / 5));   // eski kurulumlar gibi atlaya atlaya
@@ -244,13 +392,56 @@
   }
   function baslat() {
     $("son").hidden = true; $("notlar").hidden = true; $("ilerleme").hidden = false; $("kurulum").hidden = false;
-    $("baslik").textContent = ISIM + " " + YIL + " Kurulumu";
+    pencereAdi("Kurulumu"); $("saat").textContent = "23:59"; document.body.classList.remove("bitti");
     fisekAcik = false; yaz(0); adim(0);
   }
 
+  // ---- piksel manzara: ışık zinciri, kar, ev, çamlar, kardan adam ----
+  var mc = $("manzara"), mx = mc.getContext("2d"), B = 4, mw, mh, sabit, tane = [], ampul = [], AZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function manzaraKur() {
+    mw = Math.ceil(innerWidth / B); mh = Math.ceil(innerHeight / B); mc.width = mw; mc.height = mh;
+    mc.style.width = mw * B + "px"; mc.style.height = mh * B + "px";
+    sabit = document.createElement("canvas"); sabit.width = mw; sabit.height = mh;
+    var g = sabit.getContext("2d"), i, y, zemin = mh - 12 - 9;
+    function kut(r, a, b, w, h) { g.fillStyle = r; g.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); }
+    function tepe(a) { return Math.round(zemin + 2.5 * Math.sin(a / 17) + 1.5 * Math.sin(a / 7)); }
+    for (i = 0; i < mw * mh / 420; i++) kut("rgba(255,255,255," + (0.25 + (i % 3) * 0.2) + ")", (i * 0.618 % 1) * mw, (i * 0.7548 % 1) * mh * 0.8, 1, 1);
+    for (i = 0; i < mw; i++) { y = zemin - 9 - Math.round(4 * Math.sin(i / 23 + 1)); kut("rgba(255,255,255,.18)", i, y, 1, mh); }   // uzak tepe
+    function cam(px, boy) {
+      var py = tepe(px) + 1; kut("#5a3a24", px - 1, py - 2, 2, 3);
+      for (var k = 0; k < boy; k++) { var en = 1 + Math.floor((k % 5) * 0.8 + k / boy * 4); kut(k % 5 === 0 ? "#ffffff" : "#1f8a5b", px - en, py - 2 - boy + k, en * 2, 1); if (k % 5) kut("#166b46", px, py - 2 - boy + k, en, 1); }
+    }
+    var orta = Math.round(mw * 0.5), ev = Math.round(mw * 0.2);
+    for (i = 0; i < Math.max(1, mw / 46); i++) { cam(Math.round(mw * 0.04 + i * 46), 15); cam(Math.round(mw * 0.04 + i * 46 + 30), 11 + i % 3 * 3); }
+    cam(mw - 5, 17);
+    y = tepe(ev) + 2;                                       // ev
+    kut("#b5473c", ev - 6, y - 9, 13, 9); kut("#7c2b25", ev + 3, y - 18, 2, 6);
+    for (i = 0; i < 6; i++) kut("#ffffff", ev - 8 + i * 1.3, y - 9 - i, 17 - i * 2.6, 1);
+    kut("#ffe08a", ev - 4, y - 7, 3, 3); kut("#ffe08a", ev + 2, y - 7, 3, 3); kut("#5a231f", ev - 1, y - 5, 2, 5);
+    for (i = 0; i < mw; i++) { y = tepe(i); kut("#ffffff", i, y, 1, 3); kut("#dfe9f5", i, y + 3, 1, mh); }
+    var kx = Math.round(mw * 0.76); y = tepe(kx) + 2;       // kardan adam
+    function top(cy, rr) { for (var b = -rr; b <= rr; b++) { var w = Math.round(Math.sqrt(rr * rr + 1 - b * b)); kut("#ffffff", kx - w, cy + b, w * 2 + 1, 1); kut("#cddbea", kx + w - 1, cy + b, 2, 1); } }
+    top(y - 5, 5); top(y - 12, 3);
+    kut(TEMA[2], kx - 3, y - 9, 7, 1); kut(TEMA[2], kx + 2, y - 8, 1, 3);
+    kut("#1a1a2a", kx - 3, y - 16, 7, 1); kut("#1a1a2a", kx - 2, y - 19, 5, 3); kut("#1a1a2a", kx - 1, y - 13, 1, 1); kut("#1a1a2a", kx + 1, y - 13, 1, 1); kut("#ff8a3c", kx, y - 12, 3, 1); kut("#1a1a2a", kx, y - 6, 1, 1); kut("#1a1a2a", kx, y - 4, 1, 1);
+    ampul = []; var ara = 24;                               // ışık zinciri
+    for (i = 0; i < mw; i++) { var o = (i % ara) / ara, iy = 2 + Math.round(12 * o * (1 - o)); kut("rgba(0,0,0,.45)", i, iy, 1, 1); if (i % 6 === 3) ampul.push([i, iy + 1]); }
+    tane = []; for (i = 0; i < Math.min(160, mw * mh / 230); i++) tane.push({ x: Math.random() * mw, y: Math.random() * mh, h: 0.12 + Math.random() * 0.22, f: Math.random() * 6 });
+    manzaraCiz();
+  }
+  var mt = 0;
+  function manzaraCiz() {
+    mt++; mx.clearRect(0, 0, mw, mh); mx.drawImage(sabit, 0, 0);
+    ampul.forEach(function (a, i) { var yanik = AZ || (Math.floor(mt / 14) + i) % 3; mx.globalAlpha = yanik ? 1 : 0.35; mx.fillStyle = ["#ff5a5a", "#ffd54a", "#5fe0a0", "#7ab0ff"][i % 4]; mx.fillRect(a[0], a[1], 2, 2); });
+    mx.globalAlpha = 0.9; mx.fillStyle = "#fff";
+    tane.forEach(function (t) { t.y += t.h; t.x += Math.sin(mt / 25 + t.f) * 0.12; if (t.y > mh - 16) { t.y = 0; t.x = Math.random() * mw; } mx.fillRect(Math.round(t.x), Math.round(t.y), 1, 1); });
+    mx.globalAlpha = 1;
+  }
+  manzaraKur(); if (!AZ) setInterval(function () { if (!document.hidden) manzaraCiz(); }, 40);
+
   // ---- piksel havai fişek ----
   var c = $("c"), x = c.getContext("2d"), P = 5, kivilcim = [], fisekAcik = false, donuyor = false, sayac = 0;
-  var RENK = ["#ffe14d", "#ff6b5e", "#7df0c0", "#ffffff", "#8fb0ff"];
+  var RENK = [TEMA[2], "#ff8a7a", "#7df0c0", "#ffffff", "#a9c1ff"];
   function boyutla() { c.width = innerWidth; c.height = innerHeight; }
   function fisek() {
     var cx = innerWidth * (0.12 + Math.random() * 0.76), cy = innerHeight * (Math.random() < 0.6 ? 0.08 + Math.random() * 0.2 : 0.72 + Math.random() * 0.2);
@@ -273,12 +464,12 @@
     if (fisekAcik || kivilcim.length) requestAnimationFrame(ciz); else donuyor = false;
   }
   $("bitir").addEventListener("click", function () {
-    $("kurulum").hidden = true; $("son").hidden = false;
+    $("kurulum").hidden = true; $("son").hidden = false; $("saat").textContent = "00:00"; document.body.classList.add("bitti"); $("balon").classList.remove("acik");
     fisekAcik = true; sayac = 0; fisek(); fisek();
     if (!donuyor) { donuyor = true; son = 0; requestAnimationFrame(ciz); }
   });
   $("tekrar").addEventListener("click", baslat);
-  addEventListener("resize", boyutla);
+  var rz; addEventListener("resize", function () { boyutla(); clearTimeout(rz); rz = setTimeout(manzaraKur, 200); });
   boyutla(); baslat();
 })();
 </script>
