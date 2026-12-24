@@ -1,7 +1,8 @@
 # erdemlikod-link
 
 erdemlikod Instagram hesabının paylaşımlık sayfaları. Hepsi tek dosyalık HTML, kütüphane yok.
-Hiçbir sayfa ziyaretçinin cihazından veri okumaz veya bir yere veri göndermez.
+Hiçbir sayfa bir yere veri göndermez, kaydetmez, izin istemez.
+Cihaz bilgisini sadece `a7f3k9` okur: tarayıcının kendi bildirdiği cihaz adını (ör. "iPhone · Safari") yalnızca açan kişinin ekranında gösterir.
 
 Sayfayı aç, ismi yaz, **Linki oluştur**'a bas. Çıkan linki gönder; isim linkin içinde kodlu (`?d=...`), açan kişi direkt animasyonu görür.
 Eski düz linkler de çalışır:
