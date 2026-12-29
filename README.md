@@ -8,6 +8,7 @@ Cihaz bilgisini sadece `a7f3k9` okur: tarayıcının kendi bildirdiği cihaz ad�
 
 | Aç | Ne yapar |
 |---|---|
+| 🎓 [**Bilgisayar Programcılığı Simülatörü**](https://mertthebabo.github.io/erdemlikod-link/obs/) | 2 yılı 1 dakikada yaşa, nasıl mezun olduğunu gör |
 | 💾 [**Yeni yıl güncellemesi**](https://mertthebabo.github.io/erdemlikod-link/p4c8tz/) | Arkadaşına 2027 sürümünü kur, düzelmeyen huyunu da yaz |
 | ❄️ [**Kar küresi**](https://mertthebabo.github.io/erdemlikod-link/k6w3zn/) | Salla, isim kardan çıksın |
 | 🪙 [**Kazı kazan**](https://mertthebabo.github.io/erdemlikod-link/v8j2rb/) | Mesajını kazıyınca görsün |

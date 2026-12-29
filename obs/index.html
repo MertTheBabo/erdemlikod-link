@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<title>Bilgisayar Programcılığı Simülatörü</title>
+<meta name="description" content="2 yılı 1 dakikada yaşa. Bakalım nasıl mezun oluyorsun.">
+<!--
+  Bilgisayar Programcılığı Simülatörü. erdemlikod
+  Eski usul öğrenci bilgi sistemi görünümünde 12 seçimlik oyun. 4 dönem, 7 farklı son.
+  Gerçek bir okulun sistemi değil. Hiçbir veri istemez, kaydetmez, göndermez.
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d9dfe6;color:#1b1b1b;font:16px/1.45 Tahoma,Verdana,"DejaVu Sans",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.sayfa{max-width:520px;min-height:100vh;min-height:100dvh;margin:auto;background:#f3f5f7;border:solid #9aa7b4;border-width:0 1px;display:flex;flex-direction:column}
+header{background:linear-gradient(#3f78ad,#1f4e79);color:#fff;padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:3px solid #d98b1f}
+header b{display:block;font-size:17px}header small{font-size:12.5px;opacity:.9}
+.serit{display:flex;justify-content:space-between;background:#e4e9ee;border-bottom:1px solid #b9c4cf;padding:6px 14px;font-size:12.5px;color:#44525f}
+.serit i{font-style:normal;color:#b02a1a;font-weight:bold}
+main{padding:14px;flex:1;display:flex;flex-direction:column;gap:12px}
+.kutu{background:#fff;border:1px solid #a9b6c3}
+.kutu>h2{margin:0;font-size:14px;background:linear-gradient(#fdfdfd,#dbe3ea);border-bottom:1px solid #a9b6c3;padding:7px 10px;color:#1f4e79}
+.kutu>div{padding:12px}
+.kimlik{display:flex;gap:12px}.kimlik svg{width:74px;height:88px;border:1px solid #a9b6c3;background:#e8eef4;flex:none}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+td,th{border:1px solid #c6d0da;padding:6px 8px;text-align:left}th{background:#e8eef4;font-weight:bold;color:#1f4e79}
+tr:nth-child(odd) td{background:#f7f9fb}
+.cubuk{height:12px;border:1px solid #8f9dab;background:#fff;padding:1px}.cubuk u{display:block;height:100%;background:#3f8f3f;transition:width .5s}
+.soru{font-size:18.5px;margin:0}
+.sec{display:block;width:100%;text-align:left;margin-top:10px;padding:13px 12px;border:1px solid #7f8f9f;border-radius:3px;background:linear-gradient(#fff,#dfe6ec);font-size:17px;min-height:52px}
+.sec:active{background:#cfd9e2}
+.ana{display:block;width:100%;padding:14px;border:1px solid #173b5c;border-radius:3px;background:linear-gradient(#4a86bd,#1f4e79);color:#fff;font-weight:bold;font-size:18px;min-height:52px}
+.perde{position:fixed;inset:0;background:rgba(20,30,40,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.uyari{width:100%;max-width:420px;background:#fff;border:1px solid #173b5c;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:gel .16s}
+.uyari h3{margin:0;background:#1f4e79;color:#fff;font-size:14px;padding:8px 12px}.uyari p{margin:0;padding:18px 14px 8px;font-size:18.5px}
+.puan{padding:0 14px 12px;font-size:14px;color:#44525f}.puan span{display:inline-block;margin-right:12px;font-weight:bold}.arti{color:#1d7a1d}.eksi{color:#b02a1a}
+.uyari button{margin:0 14px 14px;width:calc(100% - 28px)}
+@keyframes gel{from{transform:translateY(12px);opacity:0}}
+.not{font-weight:bold;text-align:center;width:58px}
+.belge{border:3px double #1f4e79;background:#fffdf5;padding:18px 16px;text-align:center;position:relative;overflow:hidden}
+.belge h1{font:bold 29px/1.15 Georgia,serif;margin:8px 0 10px;color:#1f2d3a}.belge p{margin:0 0 10px;font-size:17px}
+.belge table{text-align:left;background:#fff}
+.damga{position:absolute;right:8px;top:12px;transform:rotate(14deg);border:3px solid #b02a1a;color:#b02a1a;font-weight:bold;font-size:14px;padding:4px 10px;opacity:.75}
+.simdi{background:#fff8dc;border:1px solid #d9b34a;padding:12px;font-size:16.5px}
+.ikinci{display:block;width:100%;text-align:center;padding:12px;border:1px solid #7f8f9f;border-radius:3px;background:#fff;font-size:16px;color:#1f4e79;text-decoration:none;min-height:48px}
+footer{font-size:12px;color:#5b6976;text-align:center;padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sayfa">
+<header><b>Öğrenci Bilgi Sistemi</b><small>erdemlikod MYO · Bilgisayar Programcılığı</small></header>
+<div class="serit"><span id="donem">Hoş geldiniz</span><span>Oturum: <i id="sure">19:59</i></span></div>
+<main id="ic" aria-live="polite"></main>
+<footer>Bu bir oyun, gerçek bir okulun sistemi değil. Hiçbir bilgini istemez, kaydetmez.</footer>
+</div>
+<script>
+"use strict";
+// Etkiler: n = notlar, k = kod, c = çevre, u = uyku. yol: son yol seçimi
+var OLAY = [
+  [["İlk algoritma dersi. Hoca tahtaya akış şeması çizdi, herkes başını sallıyor.",
+    ["Ben de sallarım", {n:-1,u:1}, "Kimse anlamamıştı. Bunu ancak finalden sonra öğrendiniz."],
+    ["\"Hocam ben anlamadım\" derim", {n:2,c:1}, "Arkadan 14 kişi \"oh be\" dedi. Artık seni tanıyorlar."]],
+   ["İlk ödev: hesap makinesi. Teslim bu gece 23.59.",
+    ["Kendim yazarım", {k:2,u:-1}, "Sıfıra bölünce çöküyor. Ama senin hesap makinen."],
+    ["Yapay zekaya yazdırırım", {n:1,k:-1}, "100 aldın. Sonra hoca \"şu satırı anlatsana\" dedi."]],
+   ["Vizeye bir gün var. Gruba \"hangi konular çıkıyor\" yazıldı.",
+    ["Konuları ben yazarım", {c:2,n:1}, "Yazarken çalışmış oldun. 43 kişi kalp attı."],
+    ["Ben de cevap bekliyorum", {n:-2,u:1}, "Herkes birbirini bekledi. Cevap sınavdan sonra geldi."]]],
+  [["Veritabanı dersi. DELETE yazdın, WHERE yazmayı unuttun.",
+    ["\"Bilgisayar bozuldu\" derim", {c:-1,u:1}, "Yandaki bilgisayara geçtin. Onu da sildin."],
+    ["Hocaya söylerim", {k:2,c:1}, "Hoca güldü: \"Hepimiz bir kere yaptık.\" Yedek almayı o gün öğrendin."]],
+   ["Grup projesi. 5 kişisiniz, teslime 6 gün var.",
+    ["Hepsini ben yaparım", {k:2,u:-2}, "Kapakta 5 isim var. Biri soyadını yanlış yazdığını söyledi."],
+    ["İş bölüşelim derim", {c:2,k:1}, "İki kişi cevap verdi. Bu iyi bir oran."]],
+   ["Yaz tatili. Önünde 3 ay boşluk var.",
+    ["Küçük bir proje yapıp GitHub'a atarım", {k:3,u:-1}, "Kimse bakmadı. Ta ki staj görüşmesine kadar."],
+    ["Dinlenirim, hak ettim", {u:3,k:-1}, "Haklısın. Eylülde for döngüsüyle yeniden tanıştınız."]]],
+  [["Staj yeri arıyorsun.",
+    ["30 yere mail atarım", {c:3,u:-1}, "28'i cevap vermedi, 1'i \"dolduk\" dedi, 1'i aradı. Zaten bir tane lazımdı."],
+    ["Dayımın bir tanıdığı var", {n:1,k:-1,u:1}, "20 gün yazıcı kurdun. Yazıcı hâlâ çalışmıyor."]],
+   ["Akışında bir video: \"Bu dili öğrenmeyen işsiz kalacak.\" Bu hafta dördüncü dil.",
+    ["Hepsine başlarım", {k:-1,u:-2}, "11 kursa başladın. Hepsi yüzde 6'da."],
+    ["Bildiğim dilde devam ederim", {k:3}, "Sıkıcıydı. Bir gün baktın, dokümana bakmadan yazıyorsun."]],
+   ["Final haftası. 3 günde 4 sınav var.",
+    ["Kağıda plan yaparım", {n:2,u:1}, "Planın yarısına uydun. Yarısı yetti."],
+    ["Bir gecede hallederim", {n:-1,u:-2}, "Saat 04.10. Hintli bir abi sana her şeyi anlatıyor."]]],
+  [["Bitirme projesi konusunu seçiyorsun.",
+    ["Kütüphane otomasyonu", {n:2}, "Hoca bu yıl 17. kütüphanesini dinledi. Yine de geçtin."],
+    ["Kendi derdimi çözen bir şey", {k:2,c:1}, "İlk kez bir projeyi anlatırken heyecanlandın. Belli oldu."]],
+   ["Herkes aynı şeyi soruyor: \"DGS mi, iş mi?\"",
+    ["DGS'ye çalışırım", {n:2,yol:"dgs"}, "Geometriyle aranız yıllar sonra yeniden açıldı."],
+    ["İşe başvururum", {c:1,k:1,yol:"is"}, "İlan: \"Yeni mezun, en az 3 yıl tecrübeli.\" Yine de başvurdun."]],
+   ["Proje sunumu. Sıra sende, projektör bağlanmıyor.",
+    ["Yedek ekran görüntülerini açarım", {n:2}, "Hoca not defterine bir şey yazdı. İyi bir şeye benziyordu."],
+    ["\"Bende çalışıyordu\" derim", {c:1,n:-1}, "Salonda herkes güldü. Hoca da bir zamanlar öğrenciymiş."]]]
+];
+var DERS = [["Algoritma","Matematik I","Ofis Yazılımları"],["Veritabanı","Web Tasarımı","Matematik II"],
+            ["Nesne Tabanlı Programlama","İşletim Sistemleri","Staj"],["Bitirme Projesi","Mobil Programlama","Ağ Temelleri"]];
+var AD = {n:"Notlar",k:"Kod",c:"Çevre",u:"Uyku"};
+var SON = {
+  uzadi:["Uzatmalı Öğrenci","Kantinci adını biliyor, güvenlik sana selam veriyor. Bir dönem daha buradasın.",
+    "Kaldığın derslerin son 3 yıllık sorularını bul. Çoğu hocanın soru tarzı pek değişmez."],
+  is:["Junior Developer","İlk iş günü: bilgisayarın hazır değil, şifren yok, ama masan var. Oldu bu iş.",
+    "En iyi projenin README'sini düzelt: ne yapar, nasıl çalışır, bir ekran görüntüsü. İlk oraya bakıyorlar."],
+  dgs:["DGS Yolcusu","Herkes tatildeyken sen paragraf sorusu çözüyorsun. Mühendislik uzak değil.",
+    "Bir deneme çöz ve netini yaz. Plan ondan sonra yapılır. Tarihler için ÖSYM'nin kılavuzuna bak."],
+  gizli:["Kimsenin Bilmediği İyi Yazılımcı","Kod sağlam. Ama bunu bilen iki kişi var, biri sensin.",
+    "Bugün bir projeni bir kişiye göster. LinkedIn'e iki cümle yazman da sayılır."],
+  cevre:["Herkesi Tanıyan Mezun","Hocalar, üst dönemler, stajdaki abi, hepsi rehberinde. Kodu da biri yazar artık.",
+    "Tanıdığın bir yazılımcıya \"ne öğreneyim\" yerine \"ilk işine nasıl girdin\" diye sor."],
+  uyku:["Bölümün En Dinlenmiş Mezunu","2 yılda bir kere bile sabahlamadın. Bilim seni incelemek istiyor.",
+    "Günde 30 dakika kod yaz, fazlası yok. Uykuna dokunmadan bir projen olur."],
+  bos:["Diploması Var, GitHub'ı Boş","Mezun oldun, tebrikler. Profilinde tek proje var, adı \"deneme2\".",
+    "Bu hafta küçük bir şey bitir: not hesaplayıcı bile olur. Bitmiş küçük proje, yarım büyük projeden iyidir."]
+};
+function sonBul(s){
+  if (s.n <= 1) return "uzadi";
+  if (s.yol === "is" && s.k >= 9 && s.c >= 6) return "is";
+  if (s.yol === "dgs" && s.n >= 8) return "dgs";
+  if (s.k >= 8) return "gizli";
+  if (s.c >= 7) return "cevre";
+  if (s.u >= 3) return "uyku";
+  return "bos";
+}
+var $ = document.getElementById.bind(document), ic = $("ic"), s, d, o;
+function el(t, c, m){ var e = document.createElement(t); if (c) e.className = c; if (m != null) e.textContent = m; return e; }
+function kutu(b){ var k = el("section","kutu"); k.appendChild(el("h2","",b)); var i = el("div"); k.appendChild(i); ic.appendChild(k); return i; }
+function bos(){ ic.textContent = ""; scrollTo(0,0); }
+function dugme(c, m, f){ var b = el("button",c,m); b.type = "button"; b.onclick = f; return b; }
+function yuzde(a){ return Math.max(4, Math.min(100, 30 + s[a] * 6)); }
+function durum(){
+  var t = el("table");
+  Object.keys(AD).forEach(function(a){ var r = t.insertRow(); r.insertCell().textContent = AD[a]; r.cells[0].style.width = "82px";
+    var c = el("div","cubuk"), u = el("u"); u.style.width = yuzde(a) + "%"; if (yuzde(a) < 28) u.style.background = "#c0392b"; c.appendChild(u); r.insertCell().appendChild(c); });
+  return t;
+}
+function giris(){
+  bos(); $("donem").textContent = "Hoş geldiniz";
+  var k = kutu("Öğrenci Bilgileri"), y = el("div","kimlik");
+  y.innerHTML = '<svg viewBox="0 0 74 88" aria-hidden="true"><circle cx="37" cy="33" r="16" fill="#9fb0c0"/><path d="M8 88c0-22 13-34 29-34s29 12 29 34z" fill="#9fb0c0"/></svg>';
+  var t = el("table"); [["Öğrenci","Sen"],["Bölüm","Bilgisayar Programcılığı"],["Süre","2 yıl (yaklaşık 1 dakika)"]].forEach(function(x){ var r = t.insertRow(); r.insertCell().textContent = x[0]; r.insertCell().textContent = x[1]; });
+  y.appendChild(t); k.appendChild(y);
+  var a = kutu("Duyuru"); a.appendChild(el("p","soru","12 karar vereceksin. Sonunda nasıl mezun olduğun belli olacak.")); a.firstChild.style.marginBottom = "4px";
+  ic.appendChild(dugme("ana","Kayıt yaptır", function(){ s = {n:3,k:0,c:0,u:2}; d = 0; o = 0; sor(); }));
+}
+function sor(){
+  bos(); $("donem").textContent = (d + 1) + ". dönem · karar " + (d * 3 + o + 1) + "/12";
+  var v = OLAY[d][o], k = kutu(["Ders Duyurusu","Ödev / Proje","Öğrenci Mesajı"][o]);
+  k.appendChild(el("p","soru",v[0]));
+  [v[1],v[2]].forEach(function(x){ k.appendChild(dugme("sec",x[0],function(){ sec(x); })); });
+  kutu("Durum").appendChild(durum());
+}
+function sec(x){
+  var p = el("div","perde"), u = el("div","uyari"), e = el("div","puan"); u.setAttribute("role","alertdialog");
+  u.appendChild(el("h3","","Sistem Mesajı")); u.appendChild(el("p","",x[2]));
+  Object.keys(x[1]).forEach(function(a){ if (a === "yol") { s.yol = x[1].yol; return; } s[a] += x[1][a]; e.appendChild(el("span", x[1][a] > 0 ? "arti" : "eksi", AD[a] + " " + (x[1][a] > 0 ? "+" : "−") + Math.abs(x[1][a]))); });
+  u.appendChild(e);
+  var b = dugme("ana","Tamam",function(){ p.remove(); if (++o > 2) notlar(); else sor(); });
+  u.appendChild(b); p.appendChild(u); document.body.appendChild(p); b.focus({preventScroll:true});
+}
+function harf(p){ var h = ["FF","DD","DC","CC","CB","BB","BA","AA"]; return h[Math.max(0, Math.min(7, p))]; }
+function notlar(){
+  bos(); $("donem").textContent = (d + 1) + ". dönem sonu";
+  var k = kutu("Not Görüntüleme"), t = el("table"), r = t.insertRow(), sira = [0,1,2];
+  ["Ders","Not"].forEach(function(x){ r.appendChild(el("th","",x)); });
+  var hucre = DERS[d].map(function(x){ var r = t.insertRow(); r.insertCell().textContent = x; var c = r.insertCell(); c.className = "not"; c.textContent = "—"; return c; });
+  k.appendChild(t); var m = el("p","soru","Sistem yoğun, notlar yükleniyor..."); m.style.marginTop = "12px"; k.appendChild(m);
+  var taban = 2 + Math.round((s.n + s.k * .4) * 5 / 12);
+  sira.forEach(function(i){ setTimeout(function(){ var h = harf(taban + [0,1,-1][(i + d) % 3]); hucre[i].textContent = h; hucre[i].style.color = h === "FF" || h[0] === "D" ? "#b02a1a" : "#1d7a1d";
+    if (i === 2) { m.textContent = ["Bir dönem bitti. Kimse ne olduğunu tam anlamadı.","Birinci sınıf bitti. Artık alt dönemin var.","Tek dönem kaldı. Herkes bir anda ciddileşti.","Bitti. Transkript öğrenci işlerinde, öğrenci işleri öğle arasında."][d];
+      ic.appendChild(dugme("ana", d < 3 ? (d + 2) + ". döneme geç" : "Mezuniyet belgemi göster", function(){ d++; o = 0; d < 4 ? sor() : belge(); })); } }, 500 + i * 550); });
+}
+function belge(){
+  bos(); $("donem").textContent = "Mezuniyet"; var kod = sonBul(s), v = SON[kod];
+  var b = el("section","belge"); b.appendChild(el("div","damga", kod === "uzadi" ? "UZATTI" : "MEZUN"));
+  b.appendChild(el("small","","Mezuniyet Durum Belgesi")); b.appendChild(el("h1","",v[0])); b.appendChild(el("p","",v[1])); b.appendChild(durum()); ic.appendChild(b);
+  var g = el("section","simdi"); g.appendChild(el("b","","Oyun bitti, gerçek hayatta: ")); g.appendChild(document.createTextNode(v[2])); ic.appendChild(g);
+  var link = location.origin + location.pathname, metin = "Bilgisayar Programcılığı Simülatörü'nde \"" + v[0] + "\" çıktım. Sen ne çıkıyorsun?";
+  var p = dugme("ana","Arkadaşına gönder",function(){
+    if (navigator.share) navigator.share({text:metin,url:link}).catch(function(){});
+    else if (navigator.clipboard) navigator.clipboard.writeText(metin + " " + link).then(function(){ p.textContent = "Kopyalandı, yapıştır gönder"; });
+  }); ic.appendChild(p);
+  ic.appendChild(dugme("ikinci","Baştan oku (7 farklı son var)",giris));
+  var i = el("a","ikinci","@erdemlikod"); i.href = "https://www.instagram.com/erdemlikod/"; i.target = "_blank"; i.rel = "noopener"; ic.appendChild(i);
+}
+var kalan = 1199; setInterval(function(){ kalan = kalan > 0 ? kalan - 1 : 1199; $("sure").textContent = ("0" + Math.floor(kalan / 60)).slice(-2) + ":" + ("0" + kalan % 60).slice(-2); }, 1000);
+giris();
+</script>
+</body>
+</html>
